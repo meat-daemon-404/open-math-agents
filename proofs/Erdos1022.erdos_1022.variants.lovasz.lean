@@ -1,7 +1,8 @@
 import FormalConjectures.ErdosProblems.«1022»
-import Mathlib.Tactic
 
-/-! Lovász: c = 1 works via Seymour's linear-algebra argument and induction; c > 1 fails on the triangle. -/
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/789693bb3b5f25090af2ec2d240ceab841b8a4e0/proofs/Erdos1022.erdos_1022.variants.lovasz.lean
+-- The induction and the triangle example are retained from the merged proof.
+/- Lovász: c = 1 works via Seymour's linear-algebra argument and induction; c > 1 fails on the triangle. -/
 open Finset
 
 theorem L (F : Finset (Finset ℕ)) : (∀ X : Finset ℕ, X.Nonempty → #{A ∈ F | A ⊆ X} < #X) →
@@ -48,18 +49,17 @@ theorem OMA.solution : type_of% @Erdos1022.erdos_1022.variants.lovasz := by
   · exact fun F _ hs => L F fun X hX => by simpa [hypergraphInduce] using hs X hX
   · intro c hc
     by_contra! hlt
-    obtain ⟨f, hf⟩ := hc {{0, 1}, {0, 2}, {1, 2}} (by decide) fun X hX => by
-      have := (by decide : ∀ Y ∈ ({0, 1, 2} : Finset ℕ).powerset,
-        #{A ∈ ({{0, 1}, {0, 2}, {1, 2}} : Finset (Finset ℕ)) | A ⊆ Y} ≤ #Y) (X ∩ {0, 1, 2}) (by simp)
-      have hT : ∀ A ∈ ({{0, 1}, {0, 2}, {1, 2}} : Finset (Finset ℕ)), A ⊆ {0, 1, 2} := by decide
-      rw [filter_congr fun A hA => (⟨fun h => subset_inter h (hT A hA),
-        fun h => h.trans inter_subset_left⟩ : A ⊆ X ↔ A ⊆ X ∩ {0, 1, 2}).symm] at this
-      have : ((#{A ∈ ({{0, 1}, {0, 2}, {1, 2}} : Finset (Finset ℕ)) | A ⊆ X} : ℕ) : ℝ) ≤ #X :=
-        mod_cast this.trans (card_le_card inter_subset_left)
-      unfold hypergraphInduce
-      nlinarith [(mod_cast hX.card_pos : (0 : ℝ) < #X)]
+    let T : Finset (Finset ℕ) := {{0, 1}, {0, 2}, {1, 2}}
+    obtain ⟨f, hf⟩ := hc T (by unfold T; decide) fun X hX => by
+      have hT : ∀ A ∈ T, A ⊆ {0, 1, 2} := by unfold T; decide
+      have h := (by unfold T; decide : ∀ Y ∈ ({0, 1, 2} : Finset ℕ).powerset,
+        #{A ∈ T | A ⊆ Y} ≤ #Y) (X ∩ {0, 1, 2}) (by simp)
+      rw [filter_congr fun A hA => subset_inter_iff.trans (and_iff_left (hT A hA))] at h
+      refine lt_of_le_of_lt ?_ (lt_mul_of_one_lt_left (mod_cast hX.card_pos : (0 : ℝ) < #X) hlt)
+      norm_cast
+      exact h.trans (card_le_card inter_subset_left)
     have := hf {0, 1}
     have := hf {0, 2}
     have := hf {1, 2}
-    simp at *
+    simp [T] at *
     omega
