@@ -1,7 +1,10 @@
 import FormalConjectures.ErdosProblems.«611»
 
-/-! A clique of leaves with private groups of non-neighbors for the centers. -/
+/- A clique of leaves with private groups of non-neighbors for the centers. -/
 
+-- Credit: @Genbox
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/376e08ac4b1eeac5705e5a253c2267e402bc665d/proofs/Erdos611.erdos_611.variants.bollobas_erdos_sharp.lean
+-- The center cliques alone suffice for the transversal obstruction.
 open Finset SimpleGraph
 
 theorem OMA.solution : type_of% @Erdos611.erdos_611.variants.bollobas_erdos_sharp := by
@@ -48,13 +51,6 @@ theorem OMA.solution : type_of% @Erdos611.erdos_611.variants.bollobas_erdos_shar
     have := (adj _ _).1 (hS hi hx (Ne.symm he))
     have := P i; have := N i
     grind
-  have bL : G.IsBigMaximalClique L := by
-    refine ⟨⟨cL, fun S hS hsub x hx => (mL x).2 (by_contra fun hn => ?_)⟩, by nlinarith⟩
-    obtain ⟨i, rfl⟩ : ∃ i, x = center i := ⟨_, (E x hn).symm⟩
-    have hy := hsub ((mL (e (i, some 0))).2 (by simp [leaf]))
-    have := (adj _ _).1 (hS hx hy fun h => N i (by rw [h]; simp [leaf]))
-    have := P i
-    simp_all [part]
   have bK i : G.IsBigMaximalClique (K i) :=
     ⟨⟨cK i, fun S hS h => cs hS (h (mem_insert_self _ _))⟩, by have := hKc i; nlinarith⟩
   refine ⟨G, ?_, le_csInf ⟨_, univ, fun S hS => ?_, rfl⟩ ?_⟩
@@ -75,9 +71,11 @@ theorem OMA.solution : type_of% @Erdos611.erdos_611.variants.bollobas_erdos_shar
   · exact (card_pos.1 (by have := hS.2; omega)).imp fun v hv => ⟨hv, mem_univ v⟩
   · rintro _ ⟨T, hT, rfl⟩
     by_contra! hs
-    obtain ⟨v, hv, hvT⟩ := hT _ bL
-    obtain ⟨w, hw, hwT⟩ := hT _ (bK (part v))
-    obtain rfl := card_le_one_iff.1 (by omega : #T ≤ 1) hvT hwT
-    rcases (mK _ _).1 hw with h | h
-    · exact N _ (h ▸ (mL _).1 hv)
-    · exact h.1 rfl
+    obtain ⟨v, _, hv⟩ := hT _ (bK 0)
+    have meet i : v ∈ K i := by
+      obtain ⟨w,hw,hwT⟩ := hT _ (bK i)
+      rwa [card_le_one_iff.1 (by omega : #T ≤ 1) hv hwT]
+    have eq : v = center (part v) := by simpa [mK] using meet (part v)
+    obtain ⟨j,hj⟩ := exists_ne (part v)
+    have := (mK j v).1 (meet j)
+    grind

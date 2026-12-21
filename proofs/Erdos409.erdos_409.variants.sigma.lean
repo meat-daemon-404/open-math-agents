@@ -1,7 +1,9 @@
 import FormalConjectures.ErdosProblems.«409»
 
-/-! A divisor-sum sieve formula for the conditional stopping time. -/
+/- A divisor-sum sieve formula for the conditional stopping time. -/
 
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/376e08ac4b1eeac5705e5a253c2267e402bc665d/proofs/Erdos409.erdos_409.variants.sigma.lean
+-- At a fixed point every incoming summand vanishes separately.
 open scoped ArithmeticFunction.sigma BigOperators Topology
 
 namespace OMA
@@ -19,12 +21,7 @@ lemma sigmaStep_lt {n : ℕ} (hn : 1 < n) (hp : ¬ n.Prime) : n < sigmaStep n :=
   have hdl := (Nat.not_prime_iff_minFac_lt hn).mp hp
   have hd1 : n.minFac ≠ 1 := (Nat.minFac_prime h1).ne_one
   have hsub : ({n.minFac, n, 1} : Finset ℕ) ⊆ n.divisors := by
-    intro x hx
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hx
-    rcases hx with rfl | rfl | rfl
-    · exact Nat.mem_divisors.mpr ⟨hd, h0⟩
-    · exact Nat.mem_divisors.mpr ⟨dvd_rfl, h0⟩
-    · exact Nat.mem_divisors.mpr ⟨one_dvd _, h0⟩
+    simp [Finset.insert_subset_iff, Nat.mem_divisors, hd, h0]
   have hle := Finset.sum_le_sum_of_subset hsub (f := id)
   have hne : n.minFac ≠ n := ne_of_lt hdl
   have hpos := (Nat.minFac_prime h1).pos
@@ -59,14 +56,14 @@ lemma mass_fixed {n : ℕ} (h : sigmaStep n = n) (m : ℕ) :
     mass n m = if m = n then 1 else 0 := by
   induction m using Nat.strong_induction_on with
   | h m ih =>
-    rw [mass]
-    have hs : (∑ v : Fin m, if sigmaStep v = m then (1/2) * mass n v else 0) =
-        (∑ v : Fin m, if sigmaStep v = m then (if (v : ℕ) = n then (1/2 : ℝ) else 0) else 0) := by
-      apply Finset.sum_congr rfl
-      intro v _
-      rw [ih v v.isLt]
-      split_ifs <;> simp
-    rw [hs, incoming_seed, h, if_neg (by omega : ¬ (n < m ∧ n = m)), add_zero]
+    rw [mass, add_eq_left]
+    apply Finset.sum_eq_zero
+    intro v _
+    rw [ih v v.isLt]
+    by_cases e : (v : ℕ) = n
+    · have ne : n ≠ m := (e ▸ v.isLt : n < m).ne
+      simp [e,h,ne]
+    · simp [e]
 
 lemma mass_step {n : ℕ} (h : n < sigmaStep n) (m : ℕ) :
     mass n m = (if m = n then 1 else 0) + (1/2) * mass (sigmaStep n) m := by
@@ -100,12 +97,9 @@ lemma mass_sum {k n : ℕ} (hn : 1 < n) (hp : (sigmaStep^[k] n).Prime)
   | succ k ih =>
     have hnp : ¬ n.Prime := by simpa using hbefore 0 (Nat.zero_lt_succ k)
     have hlt := sigmaStep_lt hn hnp
-    have hp' : (sigmaStep^[k] (sigmaStep n)).Prime := by
-      simpa only [Function.iterate_succ_apply] using hp
-    have hb : ∀ j < k, ¬ (sigmaStep^[j] (sigmaStep n)).Prime := by
-      intro j hj
-      simpa only [Function.iterate_succ_apply] using hbefore (j + 1) (Nat.succ_lt_succ hj)
-    have hsum := (hasSum_ite_eq n (1 : ℝ)).add ((ih (hn.trans hlt) hp' hb).mul_left (1/2 : ℝ))
+    rw [Function.iterate_succ_apply] at hp
+    have hsum := (hasSum_ite_eq n (1 : ℝ)).add ((ih (hn.trans hlt) hp
+      (fun j hj => by simpa only [Function.iterate_succ_apply] using (hbefore (j+1) (Nat.succ_lt_succ hj)))).mul_left (1/2 : ℝ))
     rw [show mass n = (fun m => (if m = n then 1 else 0) + (1/2) * mass (sigmaStep n) m) from
       funext (mass_step hlt)]
     convert hsum using 1
