@@ -1,7 +1,7 @@
 import FormalConjectures.ErdosProblems.«454»
 import Mathlib.NumberTheory.Chebyshev
 
-/-!
+/-
 Pomerance's supporting-line argument for the prime number graph (Theorem 2.1),
 <https://math.dartmouth.edu/~carlp/PDF/paper19.pdf>.
 Shortening of the exact proof originally credited to @Genbox.
@@ -22,46 +22,47 @@ private lemma E (c : ℕ) : ∀ᶠ n in atTop, c * n ≤ n.nth Nat.Prime := by
   ring_nf
   rfl
 
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/Erdos454.erdos_454.variants.two_le_limsup.lean
+-- At the first minimum the left-hand comparison is strict.
 theorem OMA.solution : type_of% @Erdos454.erdos_454.variants.two_le_limsup := by
-  have prime_eq : (_root_.Prime : ℕ → Prop) = Nat.Prime := funext fun _ => propext prime_iff.symm
-  simp only [prime_eq]
+  classical
+  have eq : (_root_.Prime : ℕ → Prop) = Nat.Prime := funext fun _ => propext prime_iff.symm
+  simp only [eq]
   refine le_limsup_of_frequently_le' (frequently_atTop.mpr fun N => ?_)
+  let p := nth Nat.Prime
   let M := N + 1
-  let c := (M + 1).nth Nat.Prime + 1
-  let g (n : ℕ) : ℤ := n.nth Nat.Prime - (c : ℤ) * (n - M)
+  let c := p (M+1) + 1
+  let g (i : ℕ) : ℤ := p i - (c : ℤ) * (i - M)
   have hg : Tendsto g atTop atTop := by
     refine tendsto_atTop_mono' _ ?_ tendsto_natCast_atTop_atTop
-    filter_upwards [E (c + 1)] with n hn
-    zify at hn
-    dsimp [g]
+    filter_upwards [E (c+1)] with i hi
+    zify at hi
+    dsimp [g,p]
     nlinarith
-  have ex : ∃ n, ∀ j, g n ≤ g j := (cofinite_eq_atTop ▸ hg).exists_forall_le
-  classical
+  have ex : ∃ i, ∀ j, g i ≤ g j := (cofinite_eq_atTop ▸ hg).exists_forall_le
   let n := Nat.find ex
-  have hmin : ∀ j, g n ≤ g j := Nat.find_spec ex
-  have hfirst {j} (hj : j < n) : g n < g j :=
-    (hmin j).lt_of_ne fun h => Nat.find_min ex hj fun k => h ▸ hmin k
+  have h : ∀ j, g n ≤ g j := Nat.find_spec ex
   have hn : M < n := by
-    by_contra! h
-    have : g n < 0 := (hmin (M + 1)).trans_lt (by simp [g, c])
+    by_contra! w
+    have : g n < 0 := (h (M+1)).trans_lt (by simp [g,c])
     dsimp [g] at this
     nlinarith
-  have hn1 : 1 < n := by omega
+  have hn' : 1 < n := by omega
   refine ⟨n, by omega, ?_⟩
-  suffices 2 * n.nth Nat.Prime + 2 ≤ Erdos454.f n by exact_mod_cast (show 2 ≤ Erdos454.f n - 2 * n.nth Nat.Prime by omega)
-  simp only [Erdos454.f, if_neg hn1.not_ge, prime_eq]
-  have : Nonempty {i : Fin n // 0 < (i : ℕ)} := ⟨⟨⟨1, hn1⟩, one_pos⟩⟩
-  refine le_ciInf fun ⟨⟨j, hjn⟩, hj0⟩ => ?_
-  change 0 < j at hj0
-  have hleft := hfirst (show n - j < n by omega)
-  have hright := hmin (n + j)
-  dsimp [g] at hleft hright
-  rw [Int.natCast_sub (by omega)] at hleft
-  have ho {k : ℕ} (hk : 0 < k) : Odd (k.nth Nat.Prime) :=
+  suffices 2*p n + 2 ≤ Erdos454.f n by
+    exact_mod_cast (show 2 ≤ Erdos454.f n - 2*p n by omega)
+  simp only [Erdos454.f, if_neg hn'.not_ge, eq]
+  have : Nonempty {i : Fin n // 0 < (i : ℕ)} := ⟨⟨⟨1,hn'⟩,one_pos⟩⟩
+  refine le_ciInf fun ⟨⟨j,hj⟩,hj'⟩ => ?_
+  change 0 < j at hj'
+  have l : g n < g (n-j) := not_le.mp fun e =>
+    Nat.find_min ex (show n-j < n by omega) fun k => e.trans (h k)
+  have r := h (n+j)
+  dsimp [g] at l r
+  rw [Int.natCast_sub (by omega)] at l
+  have odd (k) (hk : 0 < k) : Odd (p k) :=
     (prime_nth_prime k).odd_of_ne_two (by have := add_two_le_nth_prime k; omega)
-  obtain ⟨d, hd⟩ := (ho (show 0 < n + j by omega)).add_odd (ho (show 0 < n - j by omega))
-  change _ ≤ (n + j).nth Nat.Prime + (n - j).nth Nat.Prime
-  have : 2 * n.nth Nat.Prime < (n + j).nth Nat.Prime + (n - j).nth Nat.Prime := by
-    zify
-    linarith
+  obtain ⟨d,hd⟩ := (odd (n+j) (by omega)).add_odd (odd (n-j) (by omega))
+  change _ ≤ p (n+j) + p (n-j)
+  have : 2*p n < p (n+j) + p (n-j) := by zify; linarith
   omega

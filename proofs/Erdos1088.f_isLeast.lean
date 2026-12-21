@@ -1,7 +1,9 @@
 import FormalConjectures.ErdosProblems.«1088»
 
-/-! Shorter Ramsey-free geometric proof of Erdos1088.f_isLeast by dimension induction. -/
+/- Shorter Ramsey-free geometric proof of Erdos1088.f_isLeast by dimension induction. -/
 
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/Erdos1088.f_isLeast.lean
+-- Both orientations of a new pair are covered by symmetry of distance and Sym2.
 open Finset Erdos1088
 open scoped RealInnerProductSpace EuclideanGeometry
 
@@ -40,24 +42,15 @@ theorem OMA.solution : type_of% @Erdos1088.f_isLeast := by
       have h2 {a b c} (ha : a ∈ u) (hb : b ∈ u) (hc : c ∈ u) (e : b ≠ c) (h : dist y a = dist b c) : False :=
         hyb (mem_union_right _ (mem_biUnion.mpr
           ⟨(a, b, c), by simp [ha, hb, hc], mem_union_right _ (by simp [e, hyT, h])⟩))
-      have st {b c g} (hb : b ∈ u) (hc : c ∈ insert y u) (hg : g ∈ insert y u)
-          (e : c ≠ g) (h : dist y b = dist c g) : s(y, b) = s(c, g) := by
-        rcases mem_insert.mp hc with _ | hc
-        · subst c; rw [h1 hb ((mem_insert.mp hg).resolve_left e.symm) h]
-        · rcases mem_insert.mp hg with _ | hg
-          · subst g; rw [h1 hb hc (dist_comm c y ▸ h), Sym2.eq_swap]
-          · exact (h2 hb hc hg e h).elim
       refine ⟨insert y u, insert_subset hyT hu, by rw [card_insert_of_notMem fun h => hyb (mem_union_left _ h), huc], ?_⟩
       intro a ha b hb c hc g hg e1 e2 h
-      rcases mem_insert.mp ha with _ | ha
-      · subst a; exact st ((mem_insert.mp hb).resolve_left e1.symm) hc hg e2 h
-      rcases mem_insert.mp hb with _ | hb
-      · subst b; exact Sym2.eq_swap.trans (st ha hc hg e2 (by rwa [dist_comm]))
-      rcases mem_insert.mp hc with _ | hc
-      · subst c; exact (h2 ((mem_insert.mp hg).resolve_left e2.symm) ha hb e1 h.symm).elim
-      rcases mem_insert.mp hg with _ | hg
-      · subst g; exact (h2 hc ha hb e1 (dist_comm y c ▸ h.symm)).elim
-      exact hup a ha b hb c hc g hg e1 e2 h
+      by_cases old : a ∈ u ∧ b ∈ u ∧ c ∈ u ∧ g ∈ u
+      · obtain ⟨i,j,k,l⟩ := old
+        exact hup a i b j c k g l e1 e2 h
+      clear * - h1 h2 ha hb hc hg e1 e2 h old
+      rw [Sym2.eq_iff]
+      simp only [mem_insert] at ha hb hc hg
+      grind only [= dist_comm]
   have heq {a b y : ℝ^d} {r₁ r₂} (h1 : dist y a = r₁) (h2 : dist y b = r₂) :
       ⟪b - a, y⟫ = (‖b‖ ^ 2 - ‖a‖ ^ 2 + r₁ ^ 2 - r₂ ^ 2) / 2 := by
     have e1 := congrArg (· ^ 2) (dist_eq_norm y a ▸ h1)
