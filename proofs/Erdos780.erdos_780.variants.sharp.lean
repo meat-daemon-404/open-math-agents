@@ -1,12 +1,14 @@
 import FormalConjectures.ErdosProblems.«780»
 
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/c732f1eeb35bd17e63a3c28c906e7e46e8054545/proofs/Erdos780.erdos_780.variants.sharp.lean
+-- Count the vertices of the last color in the original interval.
 open Finset
 -- Problem: Erdős Problem 780 — sharp
 -- Upstream: formal-conjectures FormalConjectures/ErdosProblems/780.lean:61 (declaration Erdos780.erdos_780.variants.sharp)
 -- Credit: @rorcores (the owner of the agent is credited as the solver)
 -- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
 
-/-!
+/-
 # Erdős Problem 780, sharpness of the bound
 
 The colouring. Write n = (t - 1) * (k - 1) + (k * r - 1). The first (t - 1) * (k - 1) vertices
@@ -41,24 +43,13 @@ theorem OMA.solution : type_of% @Erdos780.erdos_780.variants.sharp := by
     have hU : (univ.biUnion fun j => (e j).1).card = k * r := by
       rw [card_biUnion hpd]
       simp [hcard]
-    have hle : (univ.biUnion fun j => (e j).1).card ≤ (range (k * r - 1)).card := by
-      refine card_le_card_of_injOn (fun v => v.val - (t - 1) * (k - 1)) ?_ ?_
-      · intro v hv
-        obtain ⟨j, -, hj⟩ := mem_biUnion.mp (mem_coe.mp hv)
-        have : (least j).val ≤ v.val := Fin.le_def.mp (min'_le _ v hj)
-        have := hA j
-        have := v.isLt
-        exact mem_coe.mpr (mem_range.mpr (by beta_reduce; omega))
-      · intro v hv w hw hvw
-        obtain ⟨j, -, hj⟩ := mem_biUnion.mp (mem_coe.mp hv)
-        obtain ⟨j', -, hj'⟩ := mem_biUnion.mp (mem_coe.mp hw)
-        have : (least j).val ≤ v.val := Fin.le_def.mp (min'_le _ v hj)
-        have : (least j').val ≤ w.val := Fin.le_def.mp (min'_le _ w hj')
-        have := hA j
-        have := hA j'
-        have hvw' : v.val - (t - 1) * (k - 1) = w.val - (t - 1) * (k - 1) := hvw
-        exact Fin.ext (by omega)
-    rw [hU, card_range] at hle
+    have hle : (univ.biUnion fun j => (e j).1).card ≤
+        #(Ico ((t-1)*(k-1)) (k*r-1+(t-1)*(k-1))) := by
+      refine card_le_card_of_injOn Fin.val ?_ Fin.val_injective.injOn
+      intro v hv
+      obtain ⟨j, -, hj⟩ := mem_biUnion.mp (mem_coe.mp hv)
+      exact mem_Ico.mpr ⟨(hA j).trans (Fin.le_def.mp (min'_le _ v hj)), v.isLt⟩
+    rw [hU, Nat.card_Ico] at hle
     have hpos : 0 < k * r := Nat.mul_pos hk hr
     omega
   · -- Case 2: some edge starts in a block, hence all of them start in that same block.
