@@ -41,73 +41,35 @@ lemma OMA.step_lt : ∀ n : ℕ, 1 < n → ¬ n.Prime → φ n + 1 < n := by
   have hne : φ n ≠ n - 1 := fun hh => hp ((Nat.totient_eq_iff_prime (by omega)).1 hh)
   omega
 
-lemma OMA.answer_prime : ∀ n : ℕ, n.Prime → OMA.answer n = 0 := by
-  intro n hp
-  match n with
-  | 0 => exact absurd hp Nat.not_prime_zero
-  | 1 => exact absurd hp Nat.not_prime_one
-  | k + 2 => rw [OMA.answer]; simp [hp]
-
-lemma OMA.answer_comp : ∀ n : ℕ, 2 ≤ n → ¬ n.Prime → OMA.answer n = 1 + OMA.answer (φ n + 1) := by
-  intro n h2 hp
-  match n with
-  | 0 => omega
-  | 1 => omega
-  | k + 2 => rw [OMA.answer]; simp [hp]
-
-lemma OMA.answer_one : OMA.answer 1 = 1 := by rw [OMA.answer]
-
+-- Follow the cases of the existing recurrence directly. In the composite
+-- case, a successful exponent must be a successor, so strip one iterate.
 theorem OMA.main : ∀ n : ℕ, 0 < n → IsLeast { i | ((φ · + 1)^[i] n).Prime } (OMA.answer n) := by
   intro n
   induction n using Nat.strong_induction_on with
   | _ n ih =>
     intro hn
-    by_cases hp : n.Prime
-    · rw [OMA.answer_prime n hp]
-      refine ⟨?_, fun b _ => Nat.zero_le b⟩
-      simpa using hp
-    · have hn1 : n = 1 ∨ 2 ≤ n := by omega
-      rcases hn1 with h1 | h2
-      · subst h1
-        rw [OMA.answer_one]
-        refine ⟨?_, ?_⟩
-        · simp only [Set.mem_ofPred_eq]
-          rw [Function.iterate_one]
-          norm_num [Nat.totient_one]
-        · intro b hb
-          rcases Nat.eq_zero_or_pos b with hb0 | hbpos
-          · exfalso
-            subst hb0
-            simp only [Set.mem_ofPred_eq] at hb
-            simp at hb
-          · omega
-      · set m := φ n + 1 with hm
-        have hm_lt : m < n := by
-          have hs := OMA.step_lt n (by omega) hp
-          omega
-        have hm_pos : 0 < m := by omega
-        rw [OMA.answer_comp n h2 hp, ← hm]
-        obtain ⟨ihmem, ihmin⟩ := ih m hm_lt hm_pos
-        refine ⟨?_, ?_⟩
-        · simp only [Set.mem_ofPred_eq]
-          rw [Nat.add_comm 1 (OMA.answer m), Function.iterate_succ_apply]
-          change Nat.Prime ((φ · + 1)^[OMA.answer m] (φ n + 1))
-          rw [← hm]
-          exact ihmem
-        · intro b hb
-          rcases Nat.eq_zero_or_pos b with hb0 | hbpos
-          · exfalso
-            subst hb0
-            simp only [Set.mem_ofPred_eq] at hb
-            simp at hb
-            exact absurd hb hp
-          · obtain ⟨b', rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : b ≠ 0)
-            simp only [Set.mem_ofPred_eq] at hb
-            rw [Function.iterate_succ_apply] at hb
-            change Nat.Prime ((φ · + 1)^[b'] (φ n + 1)) at hb
-            rw [← hm] at hb
-            have hle := ihmin hb
-            omega
+    match n with
+    | 0 => omega
+    | 1 =>
+      rw [OMA.answer]
+      refine ⟨?_, ?_⟩
+      · change (φ 1 + 1).Prime
+        norm_num [Nat.totient_one]
+      · rintro (_ | b) hb
+        · exact (Nat.not_prime_one hb).elim
+        · exact Nat.succ_pos b
+    | k + 2 =>
+      rw [OMA.answer]
+      split
+      · rename_i hp
+        exact ⟨hp, fun _ _ => Nat.zero_le _⟩
+      · rename_i hp
+        rw [Nat.add_comm 1]
+        obtain ⟨hmem, hmin⟩ := ih _ (OMA.step_lt _ (by omega) hp) (Nat.succ_pos _)
+        refine ⟨hmem, ?_⟩
+        rintro (_ | b) hb
+        · exact (hp hb).elim
+        · exact Nat.succ_le_succ (@hmin b hb)
 
 theorem OMA.solution : Erdos409.erdos_409.parts.i.answer = OMA.answer →
     type_of% @Erdos409.erdos_409.parts.i := by

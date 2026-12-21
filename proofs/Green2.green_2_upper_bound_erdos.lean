@@ -20,7 +20,7 @@ theorem OMA.solution : type_of% @Green2.green_2_upper_bound_erdos := by
         by_contra hxy
         have := mem_Icc.1 (hS.1 hx); have := mem_Icc.1 (hS.1 hy)
         exact disjoint_left.1 hS.2 (mem_image.2 ⟨(x, y), mem_offDiag.2 ⟨hx, hy, hxy⟩, rfl⟩) (mem_Icc.2 (by dsimp at e; omega))).trans (Nat.card_Icc ..).le
-  have := (by omega : ∀ m, m ≤ n / 2 + 1 - n / 4 → 3 * m ≤ I.card + 6) _ this
   refine ⟨I, h, ?_⟩
-  rify at this
-  linarith
+  field_simp
+  norm_cast
+  omega

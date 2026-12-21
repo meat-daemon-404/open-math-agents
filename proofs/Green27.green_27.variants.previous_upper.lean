@@ -28,10 +28,9 @@ private lemma nu (p k : ℕ) [NeZero p] (hk : 0 < k) (h2k : 2 * k < p) :
   set j := u / k with hj
   have hjk1 : j * k ≤ u := Nat.div_mul_le_self u k
   have hjk2 : u < j * k + k := Nat.lt_div_mul_add hk
-  have hj2 : 2 ≤ j := (Nat.le_div_iff_mul_le hk).2 (by linarith)
   have hjM : j ≤ (2 * p) / k := Nat.div_le_div_right hu3.le
-  have e1 : (j - 1) * k = j * k - k := Nat.sub_one_mul j k
-  have e2 : (j - 2) * k = j * k - 2 * k := Nat.sub_mul j 2 k
+  have e1 := Nat.sub_one_mul j k
+  have e2 := Nat.sub_mul j 2 k
   have hne : ∀ x y : ℕ, y < x → x - y < p → ((x : ℕ) : ZMod p) ≠ ((y : ℕ) : ZMod p) := by
     intro x y hba hab heq
     rw [← sub_eq_zero, ← Nat.cast_sub hba.le, ZMod.natCast_eq_zero_iff] at heq
@@ -45,9 +44,9 @@ private lemma nu (p k : ℕ) [NeZero p] (hk : 0 < k) (h2k : 2 * k < p) :
   have d1 := hne (j * k) ((j - 1) * k) (by omega) (by omega)
   have d2 := hne (j * k) ((j - 2) * k) (by omega) (by omega)
   have d3 := hne ((j - 1) * k) ((j - 2) * k) (by omega) (by omega)
-  have r0 := G j le_rfl (by omega) (by omega)
-  have r1 := G (j - 1) (by omega) (by omega) (by omega)
-  have r2 := G (j - 2) (by omega) (by omega) (by omega)
+  have r0 := G j le_rfl hjk1 (by omega)
+  have r1 := G (j - 1) (Nat.sub_le j 1) (by omega) (by omega)
+  have r2 := G (j - 2) (Nat.sub_le j 2) (by omega) (by omega)
   clear * - d1 d2 d3 r0 r1 r2
   grind only
 
@@ -72,10 +71,9 @@ theorem OMA.solution : type_of% @Green27.green_27.variants.previous_upper := by
     csInf_le ⟨0, by rintro x ⟨B, -, -, rfl⟩; positivity⟩ ⟨_, hA2, hno, rfl⟩
   have hdiv : 2 * p / (s + 1) ≤ 2 * s + 1 :=
     Nat.lt_succ_iff.1 (Nat.div_lt_of_lt_mul (by nlinarith))
-  have hcard : A.card ≤ 3 * (s + 1) + (2 * p / (s + 1) + 1) :=
-    (card_union_le _ _).trans ((add_le_add card_image_le card_image_le).trans (by simp))
+  have hcard : A.card ≤ 5 * s + 5 :=
+    (card_union_le _ _).trans ((add_le_add card_image_le card_image_le).trans (by simp only [card_range]; omega))
   have hm0 : 0 ≤ m p := Real.sInf_nonneg (by rintro x ⟨B, -, -, rfl⟩; positivity)
   rw [Real.norm_of_nonneg hm0, Real.norm_of_nonneg (Real.sqrt_nonneg _)]
-  have : (A.card : ℝ) ≤ 5 * s + 5 := by exact_mod_cast (by omega : _ ≤ 5 * s + 5)
-  linarith [(Real.nat_sqrt_le_real_sqrt : (s : ℝ) ≤ Real.sqrt p),
-    Real.one_le_sqrt.2 (by exact_mod_cast (by omega : 1 ≤ p) : (1 : ℝ) ≤ p)]
+  rify at hs4 hcard
+  linarith [(Real.nat_sqrt_le_real_sqrt : (s : ℝ) ≤ Real.sqrt p)]
