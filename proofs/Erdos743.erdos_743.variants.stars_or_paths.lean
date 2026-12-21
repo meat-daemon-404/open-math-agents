@@ -4,7 +4,7 @@ import FormalConjectures.ErdosProblems.«743»
 -- Upstream: formal-conjectures FormalConjectures/ErdosProblems/743.lean:115 (declaration Erdos743.erdos_743.variants.stars_or_paths)
 -- Credit: @mariabitsch, proof written by Claude Opus 5.5 (previous record: PR #38891)
 
-/-!
+/-
 # Packing stars and paths of orders `2, …, n` into `K_n`
 
 `R φ s M u v` says that the edge `uv`, read through the relabelling `φ` of `Fin n`, lies in the
@@ -23,6 +23,8 @@ cases share one inductive step. The even orders go into `u + v ≤ 2⌈n/2⌉ - 
 into the `Fin.rev` image of `u + v ≤ 2⌊(n - 1)/2⌋`; these two triangles are disjoint.
 -/
 
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/2ac5081f66e8452bfb983feabc8f2c8a26a72d55/proofs/Erdos743.erdos_743.variants.stars_or_paths.lean
+-- Simplify the two triangles before splitting by parity.
 open SimpleGraph
 
 namespace OMA.E743
@@ -81,17 +83,10 @@ theorem OMA.solution : type_of% @Erdos743.erdos_743.variants.stars_or_paths := b
   have hT' : ∀ k, 2 ≤ k → k ≤ n + 1 → _ := fun k h1 h2 => (hT k ⟨h1, h2⟩).2
   obtain ⟨fe, he⟩ := pk T 1 hT' (2 * ((n + 1) / 2) - 1) 0 (by omega)
   obtain ⟨fo, ho⟩ := pk T Fin.revPerm hT' (2 * (n / 2)) 0 (by omega)
+  simp only [R, Equiv.Perm.one_apply, Fin.revPerm_apply, Fin.val_rev] at he ho
   refine ⟨fun k => if (k : ℕ) % 2 = 0 then fe k else fo k, fun ⟨k, h1, h2⟩ => ?_,
     fun ⟨k, h1, h2⟩ ⟨l, h3, h4⟩ hkl => disjoint_edgeSet.2 (disjoint_left.2 fun u v h h' => ?_)⟩
-  · dsimp; split_ifs
-    exacts [(he k h1 (by omega) (by omega)).1, (ho k h1 (by omega) (by omega)).1]
+  · dsimp
+    split_ifs <;> grind
   · dsimp at h h' hkl
-    split_ifs at h h' with p q q
-    · exact (he k h1 (by omega) (by omega)).2.2 l hkl (by omega) (by omega) u v h h'
-    · have := (he k h1 (by omega) (by omega)).2.1 u v h
-      have := (ho l h3 (by omega) (by omega)).2.1 u v h'
-      simp [R, Fin.revPerm_apply, Fin.val_rev] at *; omega
-    · have := (ho k h1 (by omega) (by omega)).2.1 u v h
-      have := (he l h3 (by omega) (by omega)).2.1 u v h'
-      simp [R, Fin.revPerm_apply, Fin.val_rev] at *; omega
-    · exact (ho k h1 (by omega) (by omega)).2.2 l hkl (by omega) (by omega) u v h h'
+    split_ifs at h h' <;> grind

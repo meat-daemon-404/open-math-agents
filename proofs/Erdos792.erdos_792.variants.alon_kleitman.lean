@@ -5,6 +5,8 @@ import FormalConjectures.ErdosProblems.«792»
 -- Shortened from the previously merged proof: same mod-p averaging argument, tighter steps.
 -- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
 
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/2ac5081f66e8452bfb983feabc8f2c8a26a72d55/proofs/Erdos792.erdos_792.variants.alon_kleitman.lean
+-- Count the filtered residues directly via their representatives.
 open Finset
 
 lemma OMA.vs (p k : ℕ) (hp : p = 3 * k + 2) [NeZero p] (u v : ZMod p)
@@ -17,18 +19,14 @@ lemma OMA.vs (p k : ℕ) (hp : p = 3 * k + 2) [NeZero p] (u v : ZMod p)
 
 lemma OMA.cs (p k : ℕ) (hp : p = 3 * k + 2) [NeZero p] :
     #(univ.filter (fun y : ZMod p => y.val ∈ Icc (k + 1) (2 * k + 1))) = k + 1 := by
-  have : (univ.filter (fun y : ZMod p => y.val ∈ Icc (k + 1) (2 * k + 1))) =
-      (Icc (k + 1) (2 * k + 1)).image (fun n : ℕ => (n : ZMod p)) := by
-    ext y
-    simp only [mem_filter, mem_univ, true_and, mem_image]
-    refine ⟨fun h => ⟨y.val, h, ZMod.natCast_zmod_val y⟩, ?_⟩
-    rintro ⟨n, hn, rfl⟩
-    rwa [ZMod.val_cast_of_lt (by simp only [mem_Icc] at hn; omega)]
-  rw [this, card_image_of_injOn]
-  · simp only [Nat.card_Icc]; omega
-  intro m hm n hn h
-  simp only [coe_Icc, Set.mem_Icc] at hm hn
-  simpa [ZMod.val_cast_of_lt (by omega : m < p), ZMod.val_cast_of_lt (by omega : n < p)] using congrArg ZMod.val h
+  calc
+    _ = #(Icc (k+1) (2*k+1)) := by
+      refine card_bij (fun x _ => x.val) (fun _ h => (mem_filter.mp h).2)
+        (fun _ _ _ _ e => ZMod.val_injective p e) ?_
+      intro n hn
+      have e := ZMod.val_cast_of_lt (by have := mem_Icc.mp hn; omega : n < p)
+      exact ⟨n, mem_filter.mpr ⟨mem_univ _, by rwa [e]⟩, e⟩
+    _ = _ := by rw [Nat.card_Icc]; omega
 
 theorem OMA.solution : type_of% @Erdos792.erdos_792.variants.alon_kleitman := by
   intro A hpos hcard
@@ -60,6 +58,6 @@ theorem OMA.solution : type_of% @Erdos792.erdos_792.variants.alon_kleitman := by
   refine ⟨B x, filter_subset _ _, ?_, by omega⟩
   rw [isSumFree_iff]
   intro u hu v hv huv
-  simp only [B, coe_filter, Set.mem_setOf_eq] at hu hv huv
+  simp only [B, coe_filter, Set.mem_ofPred_eq] at hu hv huv
   refine OMA.vs p k hk ((u : ZMod p) * x) ((v : ZMod p) * x) hu.2 hv.2 ?_
   have := huv.2; push_cast at this; rwa [add_mul] at this
