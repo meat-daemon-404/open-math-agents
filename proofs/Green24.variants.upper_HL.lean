@@ -1,7 +1,8 @@
 import FormalConjectures.GreensOpenProblems.«24»
 
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/9ef2f6a782461479a079c5b56b051e92fd07a02e/proofs/Green24.variants.upper_HL.lean
 -- Original proof: @Deldor14 #179. Previous simplifications: @thejdcopeland, @jacklarmer, @intellicoins1.
-/-! Uses the median encoding from jacklarmer’s proof. The direction of a progression and the side of its middle point determine which pair to retain. -/
+/- Uses the median encoding from jacklarmer’s proof. The direction of a progression and the side of its middle point determine which pair to retain. -/
 
 open Green24 Green24.variants Filter Finset
 
@@ -24,8 +25,7 @@ theorem OMA.solution : type_of% @Green24.variants.upper_HL := by
       if (p.2 < c ↔ p.1 < p.2) then p else (p.2, p.1 + 3 * (p.2 - p.1))
     have sides {z} (hz : z ∈ A) : (z < c → z ∈ L) ∧ (c ≤ z → z ∈ U) := by
       obtain ⟨j, rfl⟩ := (A.range_orderEmbOfFin ha ▸ hz : z ∈ Set.range e)
-      exact ⟨fun h => mem_map.2 ⟨j, mem_Iio.2 (e.lt_iff_lt.1 h), rfl⟩,
-        fun h => mem_map.2 ⟨j, mem_Ici.2 (e.le_iff_le.1 h), rfl⟩⟩
+      simp [L, U, c, e, (A.orderEmbOfFin ha).injective.eq_iff]
     have bound := (card_le_card_of_injOn enc (s := P) (t := L ×ˢ L ∪ U ×ˢ U) (by
       rintro ⟨x, y⟩ hp
       obtain ⟨hp, hxy, hz⟩ := mem_filter.mp hp
@@ -41,6 +41,6 @@ theorem OMA.solution : type_of% @Green24.variants.upper_HL := by
     have : n = n / 2 + (n - n / 2) ∧ n - n / 2 ≤ n / 2 + 1 ∧ 1 ≤ n / 2 ∧ n / 2 ≤ n - n / 2 := by omega
     show #P * 4 ≤ _
     nlinarith
-  have hr : 4 * (max013AffineTranslates n : ℝ) ≤ 3 * (n : ℝ) ^ 2 := by
-    exact_mod_cast (show 4 * max013AffineTranslates n ≤ 3 * n ^ 2 by omega)
-  rw [div_le_iff₀ (by positivity)]; linarith
+  rw [Nat.le_div_iff_mul_le (by decide)] at hmax
+  rw [div_le_div_iff₀ (by positivity) (by norm_num)]
+  exact_mod_cast hmax
