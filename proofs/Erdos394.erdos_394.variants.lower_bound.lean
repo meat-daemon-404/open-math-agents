@@ -1,6 +1,8 @@
 import FormalConjectures.ErdosProblems.«394»
 import Mathlib.NumberTheory.Chebyshev
 
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/Erdos394.erdos_394.variants.lower_bound.lean
+-- Shorter interval estimate by @meat-daemon-404, using the square-root error for psi - theta.
 open Finset Filter Asymptotics Nat Chebyshev
 
 theorem OMA.solution : type_of% @Erdos394.erdos_394.variants.lower_bound := by
@@ -12,32 +14,23 @@ theorem OMA.solution : type_of% @Erdos394.erdos_394.variants.lower_bound := by
     · have := mem_range.1 hm
       exact hp.not_dvd_mul (not_dvd_of_pos_of_lt hm0 (by omega)) (not_dvd_of_pos_of_lt (by omega) (by omega))
   refine IsBigO.of_bound 128 ?_
-  filter_upwards [eventually_ge_atTop (2 ^ 20)] with n hn
+  obtain ⟨C, hC⟩ := psi_sub_theta_le_mul_sqrt
+  filter_upwards [eventually_ge_atTop (64 : ℕ),
+    (Real.tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop).eventually_ge_atTop (8*C)] with n hn hs
+  simp only [Function.comp_apply] at hs
   rify at hn
   have L : 0 < Real.log n := Real.log_pos (by linarith)
-  have a := Real.sq_sqrt (Real.sqrt_nonneg (n : ℝ))
-  have b := Real.sq_sqrt (n.cast_nonneg : (0 : ℝ) ≤ n)
-  have c := Real.sqrt_nonneg (n : ℝ)
-  have d := Real.sqrt_nonneg √(n : ℝ)
-  have : 32 ^ 2 ≤ √(n : ℝ) := by nlinarith
-  have : 32 ≤ √√(n : ℝ) := by nlinarith
-  have l : Real.log n ≤ 4 * √√(n : ℝ) := by
-    have := Real.log_le_sub_one_of_pos (show 0 < √√(n : ℝ) by positivity)
-    rw [Real.log_sqrt c, Real.log_sqrt n.cast_nonneg] at this
-    linarith
   have G : n / 4 ≤ theta n - theta (n / 16) := by
-    have := theta_ge' (x := n) (by linarith)
-    have := theta_le_log4_mul_x (x := n / 16) (by positivity)
-    have : Real.log 4 = 2 * Real.log 2 := by
+    have err := mul_le_mul_of_nonneg_right hs (Real.sqrt_nonneg n)
+    have small := Real.log_le_sub_one_of_pos (show 0 < ((n:ℝ)+1)/8 by positivity)
+    rw [Real.log_div (by positivity) (by norm_num), show Real.log 8 = 3 * Real.log 2 by
+      rw [← Real.log_rpow two_pos]; norm_num] at small
+    have h4 : Real.log 4 = 2 * Real.log 2 := by
       rw [← Real.log_rpow two_pos]; norm_num
-    have := Real.log_two_gt_d9
-    have := Real.log_two_lt_d9
-    have := Real.log_le_sub_one_of_pos (two_pos : (0 : ℝ) < 2)
-    have := Real.log_le_log (by linarith) (show (n : ℝ) + 2 ≤ 2 * n by linarith)
-    rw [Real.log_mul two_ne_zero (by linarith)] at this
-    have : 2 * √n * Real.log n ≤ 8 * √n * √√(n : ℝ) := by nlinarith
-    have : 8 * √n * √√(n : ℝ) ≤ n / 4 := by nlinarith
-    nlinarith
+    have up := theta_le_log4_mul_x (x := n / 16) (by positivity)
+    rw [h4] at up
+    nlinarith [psi_ge n, hC n, Real.sq_sqrt (Nat.cast_nonneg n : (0:ℝ) ≤ n),
+      Real.log_two_gt_d9, Real.log_two_lt_d9]
   rw [theta_eq_sum_primesLE_log, theta_eq_sum_primesLE, Nat.floor_div_ofNat, Nat.floor_natCast,
     ← sum_sdiff fun p hp => mem_primesLE.2 ⟨(mem_primesLE.1 hp).1.trans (n.div_le_self 16), (mem_primesLE.1 hp).2⟩,
     add_sub_cancel_right] at G
