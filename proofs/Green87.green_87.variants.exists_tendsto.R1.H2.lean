@@ -1,39 +1,39 @@
 import OMAReductions.R_Green87_green_87_variants_exists_tendsto_R1
 
-import Mathlib.Analysis.PSeries
+-- Credit: @steveDOTdigital.
+-- Shorter proof by @meat-daemon-404 using nested intervals about the running means.
 
-/-! The running means have absolutely summable increments. Credit: @steveDOTdigital. -/
 open Filter Finset
 open scoped Topology
 
 theorem OMA.solution : OMA.R_Green87_green_87_variants_exists_tendsto_R1.H2 := by
   intro a C hC h
-  let μ (n : ℕ) := (∑ j ∈ range (n + 1), a j) / ((n : ℝ) + 1)
-  have err (n : ℕ) : |a (n + 1) - μ n| ≤ C / ((n : ℝ) + 1) := by
-    rw [show a (n + 1) - μ n =
-      (((n : ℝ) + 1) * a (n + 1) - ∑ j ∈ range (n+1), a j) / ((n : ℝ) + 1) by
-        dsimp [μ]
-        field_simp]
-    have pos : 0 < (n : ℝ) + 1 := by positivity
-    rw [abs_div, abs_of_pos pos]
-    exact div_le_div_of_nonneg_right (by simpa only [Nat.cast_add_one] using h (n+1)) pos.le
-  have step (n : ℕ) :
-      μ (n + 1) - μ n = (a (n+1) - μ n) / ((n : ℝ) + 2) := by
-    simp only [μ, Nat.cast_add_one, sum_range_succ _ (n+1)]
+  let f (d : ℝ) (n : ℕ) := ((∑ j ∈ range (n+1), a j) + d) / (n+1 : ℝ)
+  have b (n : ℕ) := abs_le.mp (h (n+1))
+  simp only [Nat.cast_add_one] at b
+  have lo : Monotone (f (-C)) := by
+    apply monotone_nat_of_le_succ
+    intro n
+    simp only [f, Nat.cast_add_one, sum_range_succ _ (n+1)]
     field_simp
-    <;> ring
-  have bd (n : ℕ) : dist (μ n) (μ (n+1)) ≤ C * (1 / ((n : ℝ) + 1)^2) := by
-    have pos : 0 < (n : ℝ) + 2 := by positivity
-    rw [dist_comm, Real.dist_eq, step, abs_div, abs_of_pos pos]
-    refine (div_le_div_of_nonneg_right (err n) pos.le).trans ?_
-    rw [div_div, mul_one_div]
-    apply div_le_div_of_nonneg_left hC (by positivity)
-    nlinarith
-  have series : Summable (fun n : ℕ => C * (1 / ((n : ℝ) + 1)^2)) := by
-    simpa only [Nat.cast_add_one] using
-      ((summable_nat_add_iff 1).mpr (Real.summable_one_div_nat_pow.mpr (by decide : 1 < 2))).mul_left C
-  obtain ⟨L, hL⟩ := cauchySeq_tendsto_of_complete (cauchySeq_of_dist_le_of_summable _ bd series)
-  have e : Tendsto (fun n => a (n+1) - μ n) atTop (𝓝 0) :=
-    squeeze_zero_norm (by simpa only [Real.norm_eq_abs] using err)
-      (by simpa [div_eq_mul_inv] using tendsto_one_div_add_atTop_nhds_zero_nat.const_mul C)
-  exact ⟨L, (tendsto_add_atTop_iff_nat 1).mp (by simpa using e.add hL)⟩
+    linarith [(b n).1]
+  have hi : Antitone (f C) := by
+    apply antitone_nat_of_succ_le
+    intro n
+    simp only [f, Nat.cast_add_one, sum_range_succ _ (n+1)]
+    field_simp
+    linarith [(b n).2]
+  have mid (n : ℕ) : f (-C) n ≤ a (n+1) ∧ a (n+1) ≤ f C n := by
+    unfold f
+    rw [div_le_iff₀ (by positivity), le_div_iff₀ (by positivity)]
+    constructor <;> linarith [(b n).1, (b n).2]
+  have t := tendsto_atTop_ciSup lo ⟨f C 0, by
+    rintro _ ⟨n,rfl⟩
+    exact (mid n).1.trans ((mid n).2.trans (hi (Nat.zero_le n)))⟩
+  have u := t.add (tendsto_one_div_add_atTop_nhds_zero_nat.const_mul (2*C))
+  rw [mul_zero, add_zero] at u
+  refine ⟨_, (tendsto_add_atTop_iff_nat 1).mp (t.squeeze u (fun n => (mid n).1) ?_)⟩
+  intro n
+  refine (mid n).2.trans_eq ?_
+  dsimp [f]
+  ring
