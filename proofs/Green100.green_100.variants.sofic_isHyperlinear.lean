@@ -1,6 +1,8 @@
 import FormalConjectures.GreensOpenProblems.«100»
 
-/-! Permutation matrices embed `Sym(n)` into `U(n)` with Hilbert-Schmidt distance matching Hamming distance. -/
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/2684f79020cea8cd48fcc5b2a93f368b21bbfe82/proofs/Green100.green_100.variants.sofic_isHyperlinear.lean
+/- Elek and Szabó's implication, following the merged permutation-matrix proof.
+Each differing column contributes two to the squared unnormalized distance. -/
 
 namespace OMA.G100
 
@@ -11,20 +13,13 @@ private def pu {n : ℕ} (σ : Equiv.Perm (Fin n)) : Matrix.unitaryGroup (Fin n)
   ⟨pm σ, by
     rw [Matrix.mem_unitaryGroup_iff']
     ext i j
-    simp only [Matrix.mul_apply, Matrix.star_apply, pm]
-    rw [Finset.sum_eq_single (σ j)]
-    · by_cases h : i = j <;> simp [h, σ.injective.eq_iff, Matrix.one_apply]
-    · intro k _ hk; simp [Ne.symm hk]
-    · simp⟩
+    simp [Matrix.mul_apply, Matrix.star_apply, pm, mul_ite, Matrix.one_apply, σ.injective.eq_iff]⟩
 
 private lemma pu_mul {n : ℕ} (σ τ : Equiv.Perm (Fin n)) : pu (σ * τ) = pu σ * pu τ := by
   refine Subtype.ext (Matrix.ext fun i j => ?_)
   change pm (σ * τ) i j = (pm σ * pm τ) i j
-  simp only [pm, Matrix.mul_apply, Equiv.Perm.mul_apply]
-  rw [Finset.sum_eq_single (τ j)]
-  · simp only [if_true, mul_one]; congr
-  · intro k _ hk; simp [Ne.symm hk]
-  · simp
+  simp [pm, Matrix.mul_apply, mul_ite, Equiv.Perm.mul_apply]
+  congr
 
 private lemma pu_one {n : ℕ} : pu (1 : Equiv.Perm (Fin n)) = 1 :=
   Subtype.ext (Matrix.ext fun i j => by simp [pu, pm, Matrix.one_apply, eq_comm])
