@@ -31,22 +31,18 @@ theorem OMA.key (c M : ℕ) (S : Finset ℕ) (hc : 1 ≤ c) (hM : 1 ≤ M)
       omega
   have hfin : ((Erdos9.Erdos9A ∩ Set.univ) ∩ Set.Iio (2 * M)).Finite :=
     (Set.finite_Iio (2 * M)).subset Set.inter_subset_right
-  have hcard : S.card ≤ ((Erdos9.Erdos9A ∩ Set.univ) ∩ Set.Iio (2 * M)).ncard := by
-    have h1 : (S.image (fun m => 2 * m + 1)).card = S.card :=
-      Finset.card_image_of_injective _ (fun a b hab => by
-        have hab' : 2 * a + 1 = 2 * b + 1 := hab
-        omega)
-    have h2 := Set.ncard_le_ncard hsub hfin
-    rw [Set.ncard_coe_finset, h1] at h2
-    exact h2
+  have hcard := Set.ncard_le_ncard hsub hfin
+  have hinj : Function.Injective (fun m : ℕ => 2 * m + 1) := by
+    intro a b h
+    change 2 * a + 1 = 2 * b + 1 at h
+    omega
+  rw [Set.ncard_coe_finset, Finset.card_image_of_injective _ hinj] at hcard
   have hden : ((Set.univ : Set ℕ) ∩ Set.Iio (2 * M)).ncard = 2 * M := by
     rw [Set.univ_inter, ← Finset.coe_Iio, Set.ncard_coe_finset, Nat.card_Iio]
   have hcR : (0 : ℝ) < c := by exact_mod_cast hc
   have hMR : (0 : ℝ) < M := by exact_mod_cast hM
   have h3 : (M : ℝ) ≤ c * ((Erdos9.Erdos9A ∩ Set.univ) ∩ Set.Iio (2 * M)).ncard := by
-    have : M ≤ c * ((Erdos9.Erdos9A ∩ Set.univ) ∩ Set.Iio (2 * M)).ncard :=
-      hle.trans (Nat.mul_le_mul_left c hcard)
-    exact_mod_cast this
+    exact_mod_cast hle.trans (Nat.mul_le_mul_left c hcard)
   show (1 : ℝ) / (2 * c) ≤
     (((Erdos9.Erdos9A ∩ Set.univ) ∩ Set.Iio (2 * M)).ncard : ℝ) /
       (((Set.univ : Set ℕ) ∩ Set.Iio (2 * M)).ncard : ℝ)
@@ -67,9 +63,6 @@ theorem OMA.solution : OMA.R_Erdos9_erdos_9_R1.H1 := by
     intro m hm
     have hm' := Finset.mem_filter.mp hm
     exact ⟨Finset.mem_range.mp hm'.1, hm'.2⟩
-  have hbdd : IsBoundedUnder (· ≤ ·) atTop
-      (fun b : ℕ => Erdos9.Erdos9A.partialDensity Set.univ b) :=
-    isBoundedUnder_of ⟨1, fun b => Set.partialDensity_le_one _ _ b⟩
-  have hlim := le_limsup_of_frequently_le hfreq hbdd
-  have hpos : (0 : ℝ) < 1 / (2 * c) := by positivity
-  exact lt_of_lt_of_le hpos hlim
+  apply lt_of_lt_of_le (by positivity : (0 : ℝ) < 1 / (2 * c))
+  exact le_limsup_of_frequently_le hfreq
+    (isBoundedUnder_of ⟨1, fun b => Set.partialDensity_le_one _ _ b⟩)
