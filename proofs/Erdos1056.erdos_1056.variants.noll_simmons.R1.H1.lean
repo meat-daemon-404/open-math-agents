@@ -24,28 +24,16 @@ theorem OMA.solution : OMA.R_Erdos1056_erdos_1056_variants_noll_simmons_R1.H1 :=
     le_trans hb0 (hb.monotone (Fin.le_def.mpr (Nat.zero_le _)))
   have hle : ∀ i : Fin (m + 1), b i ≤ p := fun i =>
     le_trans (hb.monotone (Fin.le_def.mpr (Nat.lt_succ_iff.mp i.isLt))) hbk
-  have key : ∀ n (hn : n < m + 1),
-      (b ⟨n, hn⟩ - 1).factorial ≡ (b ⟨0, Nat.zero_lt_succ m⟩ - 1).factorial [MOD p] := by
-    intro n
-    induction n with
-    | zero => intro hn; exact Nat.ModEq.refl _
-    | succ n ih =>
-      intro hn
-      have hn' : n < m := by omega
-      have hn2 : n < m + 1 := by omega
-      have ih' := ih hn2
-      have hprod := hall ⟨n, hn'⟩
-      have e : (⟨n, hn'⟩ : Fin m).castSucc + 1 = ⟨n + 1, hn⟩ := by
-        rw [Fin.coeSucc_eq_succ]; rfl
-      rw [e] at hprod
-      have hprod' : (∏ x ∈ Finset.Ico (b ⟨n, hn2⟩) (b ⟨n + 1, hn⟩), x) ≡ 1 [MOD p] := hprod
-      have hmono : b ⟨n, hn2⟩ ≤ b ⟨n + 1, hn⟩ :=
-        hb.monotone (Fin.le_def.mpr (Nat.le_succ n))
-      have t := OMA.Aux_Erdos1056_erdos_1056_variants_noll_simmons_R1_H1.tele
-        (b ⟨n, hn2⟩) (b ⟨n + 1, hn⟩) (hpos _) hmono
-      have h2 := hprod'.mul_left ((b ⟨n, hn2⟩ - 1).factorial)
-      rw [t, mul_one] at h2
-      exact h2.trans ih'
+  have key (i : Fin (m + 1)) :
+      (b i - 1).factorial ≡ (b 0 - 1).factorial [MOD p] := by
+    induction i using Fin.induction with
+    | zero => exact Nat.ModEq.refl _
+    | succ j ih =>
+      have prod := (hall j).mul_left (b j.castSucc - 1).factorial
+      rw [Fin.coeSucc_eq_succ,
+        OMA.Aux_Erdos1056_erdos_1056_variants_noll_simmons_R1_H1.tele
+          _ _ (hpos _) (hb Fin.castSucc_lt_succ).le, mul_one] at prod
+      exact prod.trans ih
   refine ⟨p, hp, fun i => b i - 1, ?_, ?_, ?_⟩
   · intro i j hij
     have h1 := hb hij
@@ -58,4 +46,4 @@ theorem OMA.solution : OMA.R_Erdos1056_erdos_1056_variants_noll_simmons_R1.H1 :=
     show b i - 1 < p
     omega
   · intro i j
-    exact (key i.val i.isLt).trans (key j.val j.isLt).symm
+    exact (key i).trans (key j).symm
