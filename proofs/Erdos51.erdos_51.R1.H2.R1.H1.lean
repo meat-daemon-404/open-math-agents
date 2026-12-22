@@ -30,29 +30,19 @@ theorem OMA.solution : OMA.R_Erdos51_erdos_51_R1_H2_R1.H1 := by
   refine ⟨primorial N, squarefree_primorial N, ?_⟩
   have hφq := Nat.totient_eq_mul_prod_factors (primorial N)
   rw [primeFactors_primorial] at hφq
-  have hφ : (φ (primorial N) : ℝ) =
-      (primorial N : ℝ) * ∏ p ∈ Nat.primesLE N, (1 - (p : ℝ)⁻¹) := by
-    have := congrArg (fun q : ℚ => (q : ℝ)) hφq
-    push_cast at this
-    exact this
+  have hφ := congrArg (fun q : ℚ => (q : ℝ)) hφq
+  push_cast at hφ
   have hterm : ∀ p ∈ Nat.primesLE N, (0 : ℝ) ≤ 1 - (p : ℝ)⁻¹ := by
     intro p hp
-    have : (1 : ℝ) ≤ p := by exact_mod_cast (Nat.prime_of_mem_primesLE hp).one_lt.le
-    exact sub_nonneg.mpr (inv_le_one_of_one_le₀ this)
-  have hP0 : 0 ≤ ∏ p ∈ Nat.primesLE N, (1 - (p : ℝ)⁻¹) := Finset.prod_nonneg hterm
-  have hPle : ∏ p ∈ Nat.primesLE N, (1 - (p : ℝ)⁻¹) ≤ Real.exp (-S) := by
+    exact sub_nonneg.mpr (inv_le_one_of_one_le₀
+      (by exact_mod_cast (Nat.prime_of_mem_primesLE hp).one_lt.le))
+  have hP : ∏ p ∈ Nat.primesLE N, (1 - (p : ℝ)⁻¹) ≤ Real.exp (-S) := by
     rw [hSdef, ← Finset.sum_neg_distrib, Real.exp_sum]
     exact Finset.prod_le_prod hterm (fun p _ => Real.one_sub_le_exp_neg _)
-  have hKexp : (K : ℝ) ≤ Real.exp S := hS.trans (by linarith [Real.add_one_le_exp S])
-  have hKP : (K : ℝ) * ∏ p ∈ Nat.primesLE N, (1 - (p : ℝ)⁻¹) ≤ 1 := by
-    calc (K : ℝ) * ∏ p ∈ Nat.primesLE N, (1 - (p : ℝ)⁻¹)
-        ≤ Real.exp S * Real.exp (-S) := mul_le_mul hKexp hPle hP0 (Real.exp_pos _).le
-      _ = 1 := by rw [← Real.exp_add]; simp
-  have hd : (0 : ℝ) ≤ primorial N := by positivity
+  have hK : (K : ℝ) ≤ Real.exp S := hS.trans (by linarith [Real.add_one_le_exp S])
+  have h := mul_le_mul hK hP (Finset.prod_nonneg hterm) (Real.exp_pos _).le
+  rw [← Real.exp_add, add_neg_cancel, Real.exp_zero] at h
   have key : (K : ℝ) * φ (primorial N) ≤ primorial N := by
-    rw [hφ]
-    calc (K : ℝ) * ((primorial N : ℝ) * ∏ p ∈ Nat.primesLE N, (1 - (p : ℝ)⁻¹))
-        = (primorial N : ℝ) * ((K : ℝ) * ∏ p ∈ Nat.primesLE N, (1 - (p : ℝ)⁻¹)) := by ring
-      _ ≤ (primorial N : ℝ) * 1 := mul_le_mul_of_nonneg_left hKP hd
-      _ = primorial N := mul_one _
+    rw [hφ, mul_left_comm]
+    simpa only [mul_one] using mul_le_mul_of_nonneg_left h (Nat.cast_nonneg (α := ℝ) (primorial N))
   exact_mod_cast key

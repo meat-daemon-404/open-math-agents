@@ -25,11 +25,11 @@ theorem OMA.solution : OMA.R_Erdos503_erdos_503_variants_R2_R1.H1 := by
     wlog h : j < i generalizing i j
     · rw [dist_comm]
       exact this j i hne.symm (lt_of_le_of_ne (le_of_not_gt h) hne)
-    have gap : (i.val : ℤ) - j.val = 1 ∨ (i.val : ℤ) - j.val = 2 ∨
-        (i.val : ℤ) - j.val = 3 ∨ (i.val : ℤ) - j.val = 4 := by omega
+    have lo : 1 ≤ (i.val : ℤ) - j.val := by omega
+    have hi : (i.val : ℤ) - j.val ≤ 4 := by omega
     rw [← Real.sqrt_sq (dist_nonneg (x := v i) (y := v j)), sq,
       show (i.val : ℝ) - j.val = (((i.val : ℤ) - j.val : ℤ) : ℝ) by simp]
-    rcases gap with e | e | e | e <;> rw [e] <;> push_cast
+    interval_cases (i.val : ℤ) - j.val <;> push_cast
     · left; rw [mul_one]
     · right; rw [mul_comm θ]
     · right
@@ -39,8 +39,6 @@ theorem OMA.solution : OMA.R_Erdos503_erdos_503_variants_R2_R1.H1 := by
   have pos (x : ℝ) (hx : 0 < x) (hx' : x ≤ π) : 0 < chord x := by
     apply Real.sqrt_pos.2
     linarith [cos_lt_cos_of_nonneg_of_le_pi le_rfl hx' hx, cos_zero]
-  have p₁ : 0 < chord θ := by apply pos <;> unfold θ <;> linarith [pi_pos]
-  have p₂ : 0 < chord (2 * θ) := by apply pos <;> unfold θ <;> linarith [pi_pos]
   have inj : Function.Injective pts := by
     have nz (i : Fin 5) : 0 ≠ v i := dist_pos.mp (by rw [radius]; norm_num)
     rintro (_ | i) (_ | j) h
@@ -49,9 +47,9 @@ theorem OMA.solution : OMA.R_Erdos503_erdos_503_variants_R2_R1.H1 := by
     · exact (nz i h.symm).elim
     · congr 1
       by_contra hij
-      have hp : 0 < dist (v i) (v j) := by
-        rcases lengths i j hij with e | e <;> rw [e] <;> assumption
-      exact dist_pos.mp hp h
+      refine dist_pos.mp ?_ (show v i = v j from h)
+      rcases lengths i j hij with e | e <;> rw [e] <;> apply pos <;>
+        unfold θ <;> linarith [pi_pos]
   refine ⟨Set.range pts, ⟨⟨⟨0, none, rfl⟩⟩, ?_⟩, ?_⟩
   · rintro _ ⟨(_ | i), rfl⟩ _ ⟨(_ | j), rfl⟩ _ ⟨(_ | k), rfl⟩ hij hjk hik <;>
       simp [pts, IsIsosceles, dist_comm _ (0 : ℝ²), radius] at hij hjk hik ⊢
