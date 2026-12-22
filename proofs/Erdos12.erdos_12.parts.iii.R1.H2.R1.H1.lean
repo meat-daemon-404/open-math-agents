@@ -8,21 +8,14 @@ lemma aux (c : ℕ → ℕ) (M : ℕ)
     Summable (fun k => (c k : ℝ) / (2 ^ k : ℝ)) := by
   apply summable_of_sum_range_le (c := (M : ℝ)) (fun k => by positivity)
   intro K
-  have hR : ((∑ k ∈ Finset.range K, c k * 2 ^ (K - k) : ℕ) : ℝ) ≤ ((M * 2 ^ K : ℕ) : ℝ) := by
+  have hR : ∑ k ∈ Finset.range K, (c k : ℝ) * 2 ^ (K - k) ≤ (M : ℝ) * 2 ^ K := by
     exact_mod_cast hM K
-  push_cast at hR
-  have hpos : (0 : ℝ) < 2 ^ K := by positivity
-  have heq : (∑ k ∈ Finset.range K, (c k : ℝ) / 2 ^ k) * 2 ^ K =
-      ∑ k ∈ Finset.range K, (c k : ℝ) * 2 ^ (K - k) := by
-    rw [Finset.sum_mul]
-    apply Finset.sum_congr rfl
-    intro k hk
-    rw [Finset.mem_range] at hk
-    have h2 : (2 : ℝ) ^ K = 2 ^ (K - k) * 2 ^ k := by
-      rw [← pow_add]; congr 1; omega
-    have hk0 : (2 : ℝ) ^ k ≠ 0 := by positivity
-    rw [h2, mul_comm ((2 : ℝ) ^ (K - k)), ← mul_assoc, div_mul_cancel₀ _ hk0]
-  exact le_of_mul_le_mul_right (by rw [heq]; exact hR) hpos
+  apply le_of_mul_le_mul_right _ (by positivity : (0 : ℝ) < 2 ^ K)
+  rw [Finset.sum_mul]
+  refine le_trans (le_of_eq (Finset.sum_congr rfl ?_)) hR
+  intro k hk
+  rw [pow_sub₀ (2 : ℝ) (by norm_num) (Finset.mem_range.mp hk).le, div_eq_mul_inv]
+  ring
 
 end OMAE12
 
