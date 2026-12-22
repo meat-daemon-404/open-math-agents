@@ -21,17 +21,10 @@ theorem OMA.solution : OMA.R_Erdos906_erdos_906_R1.H1 := by
   intro w ε hε
   obtain ⟨a, ha1, ha2⟩ := exists_rat_btwn (show w.re - ε / 4 < w.re + ε / 4 by linarith)
   obtain ⟨b, hb1, hb2⟩ := exists_rat_btwn (show w.im - ε / 4 < w.im + ε / 4 by linarith)
-  obtain ⟨m, hm⟩ := exists_nat_gt (2 / ε)
-  have hmpos : (0 : ℝ) < m := lt_trans (by positivity) hm
-  have hm1 : 1 ≤ m := by
-    have : 0 < m := by exact_mod_cast hmpos
-    omega
-  have hinv : 1 / (m : ℝ) < ε / 2 := by
-    rw [div_lt_iff₀ hε] at hm
-    rw [div_lt_div_iff₀ hmpos (by norm_num)]
-    linarith
-  obtain ⟨N₀, hN₀⟩ := hzeros a b m hm1
+  obtain ⟨m, hm⟩ := exists_nat_one_div_lt (half_pos hε)
+  obtain ⟨N₀, hN₀⟩ := hzeros a b (m + 1) (by omega)
   obtain ⟨z, hz, hz0⟩ := hN₀ (n N₀) (hn.id_le N₀)
+  push_cast at hz
   have hc : ‖((a : ℝ) + (b : ℝ) * Complex.I : ℂ) - w‖ < ε / 2 := by
     have h1 : |(a : ℝ) - w.re| < ε / 4 := by rw [abs_lt]; constructor <;> linarith
     have h2 : |(b : ℝ) - w.im| < ε / 4 := by rw [abs_lt]; constructor <;> linarith
@@ -42,7 +35,5 @@ theorem OMA.solution : OMA.R_Erdos906_erdos_906_R1.H1 := by
       _ < ε / 2 := by linarith
   refine ⟨z, ?_, ⟨N₀, hz0⟩⟩
   rw [Metric.mem_ball, dist_eq_norm]
-  calc ‖z - w‖ ≤ ‖z - ((a : ℝ) + (b : ℝ) * Complex.I : ℂ)‖ +
-        ‖((a : ℝ) + (b : ℝ) * Complex.I : ℂ) - w‖ := norm_sub_le_norm_sub_add_norm_sub _ _ _
-    _ < ε / 2 + ε / 2 := by linarith
-    _ = ε := by ring
+  exact lt_of_le_of_lt (norm_sub_le_norm_sub_add_norm_sub _ _ _)
+    ((add_lt_add (hz.trans hm) hc).trans_eq (add_halves ε))
