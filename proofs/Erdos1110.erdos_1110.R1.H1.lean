@@ -18,21 +18,15 @@ private lemma not_representable_of_not_antichain_sum {p q n : ℕ}
   have inj : Set.InjOn φ (s : Set ℕ) := by
     intro x hx y hy hxy
     rw [← hφ x hx, ← hφ y hy, hxy]
-  let E : Finset (ℕ × ℕ) := s.image φ
-  have hE_anti : ∀ u ∈ E, ∀ v ∈ E, u ≠ v → ¬(u.1 ≤ v.1 ∧ u.2 ≤ v.2) := by
-    intro u hu v hv huv ⟨h1, h2⟩
-    obtain ⟨x, hxs, rfl⟩ := Finset.mem_image.mp hu
-    obtain ⟨y, hys, rfl⟩ := Finset.mem_image.mp hv
-    have hxy_ne : x ≠ y := fun hxy => huv (congrArg φ hxy)
-    have hdvd : x ∣ y := by
-      rw [← hφ x hxs, ← hφ y hys]
-      exact mul_dvd_mul (Nat.pow_dvd_pow p h1) (Nat.pow_dvd_pow q h2)
-    exact hs_anti (Finset.mem_coe.mpr hxs) (Finset.mem_coe.mpr hys) hxy_ne hdvd
-  have hE_sum : ∑ u ∈ E, p ^ u.1 * q ^ u.2 = n := by
-    rw [Finset.sum_image (fun x hx y hy hxy => inj hx hy hxy)]
-    rw [Finset.sum_congr rfl fun x hx => hφ x hx]
+  refine h (s.image φ) ?_ ?_
+  · intro u hu v hv huv ⟨h1, h2⟩
+    obtain ⟨x, hx, rfl⟩ := Finset.mem_image.mp hu
+    obtain ⟨y, hy, rfl⟩ := Finset.mem_image.mp hv
+    apply hs_anti hx hy (fun e => huv (congrArg φ e))
+    rw [← hφ x hx, ← hφ y hy]
+    exact mul_dvd_mul (Nat.pow_dvd_pow p h1) (Nat.pow_dvd_pow q h2)
+  · rw [Finset.sum_image inj, Finset.sum_congr rfl fun x hx => hφ x hx]
     exact hs_sum
-  exact h E hE_anti hE_sum
 
 /-- Choosing a witness coprime to the factorial of the previous maximum
 simultaneously forces growth and coprimality with all previous terms. -/
@@ -50,10 +44,9 @@ theorem OMA.solution : OMA.R_Erdos1110_erdos_1110_R1.H1 := by
         interval_cases n
         · exact hsum ∅ (by simp) (by simp)
         · exact hsum {(0,0)} (by simp) (by simp)
-      have unit (h : n ∣ m.factorial) := Nat.eq_one_of_dvd_coprimes hcop (dvd_refl n) h
       have large : m < n := by
         by_contra! small
-        have := unit (Nat.dvd_factorial (by omega) small)
+        have := Nat.eq_one_of_dvd_coprimes hcop (dvd_refl n) (Nat.dvd_factorial (by omega) small)
         omega
       refine ⟨n, ⟨hn, not_representable_of_not_antichain_sum hsum⟩, ?_⟩
       intro x hx

@@ -12,24 +12,16 @@ theorem build (P : ℕ → Prop)
     ∃ A : Set ℕ, A.Infinite ∧ A.Pairwise Nat.Coprime ∧ ∀ n ∈ A, P n := by
   classical
   let Good : Finset ℕ → Prop := fun F =>
-    (∀ a ∈ F, ∀ b ∈ F, a ≠ b → Nat.Coprime a b) ∧ (∀ n ∈ F, P n)
+    (F : Set ℕ).Pairwise Nat.Coprime ∧ (∀ n ∈ F, P n)
   have step : ∀ F : {F : Finset ℕ // Good F}, ∃ G : {F : Finset ℕ // Good F},
       F.1 ⊆ G.1 ∧ G.1.card = F.1.card + 1 := by
     rintro ⟨F, hF1, hF2⟩
-    obtain ⟨n, hnF, hPn, hcop⟩ := h2 F hF1 hF2
+    obtain ⟨n, hnF, hPn, hcop⟩ := h2 F (fun _ ha _ hb => hF1 ha hb) hF2
     refine ⟨⟨insert n F, ?_, ?_⟩, Finset.subset_insert _ _, Finset.card_insert_of_notMem hnF⟩
-    · intro a ha b hb hab
-      rw [Finset.mem_insert] at ha hb
-      rcases ha with rfl | ha <;> rcases hb with rfl | hb
-      · exact absurd rfl hab
-      · exact hcop b hb
-      · exact (hcop a ha).symm
-      · exact hF1 a ha b hb hab
-    · intro m hm
-      rw [Finset.mem_insert] at hm
-      rcases hm with rfl | hm
-      · exact hPn
-      · exact hF2 m hm
+    · rw [Finset.coe_insert]
+      exact (Set.pairwise_insert_of_symm_of_notMem (show n ∉ (F : Set ℕ) from hnF)).mpr ⟨hF1, hcop⟩
+    · rw [Finset.forall_mem_insert]
+      exact ⟨hPn, hF2⟩
   choose f hf1 hf2 using step
   let s : ℕ → {F : Finset ℕ // Good F} := fun k => f^[k] ⟨∅, by simp [Good]⟩
   have hsucc : ∀ k, s (k + 1) = f (s k) := fun k => Function.iterate_succ_apply' f k _
@@ -45,21 +37,14 @@ theorem build (P : ℕ → Prop)
     | succ k ih => rw [hsucc, hf2, ih]
   refine ⟨⋃ k, ((s k).1 : Set ℕ), ?_, ?_, ?_⟩
   · intro hfin
-    obtain ⟨T, hT⟩ := hfin.exists_finset_coe
-    have hsub : ∀ k, (s k).1 ⊆ T := by
-      intro k x hx
-      have : x ∈ (⋃ k, ((s k).1 : Set ℕ)) := Set.mem_iUnion.mpr ⟨k, hx⟩
-      rw [← hT] at this
-      exact_mod_cast this
-    have := Finset.card_le_card (hsub (T.card + 1))
-    rw [hcard] at this
-    omega
+    have hsub (k : ℕ) := Set.ncard_le_ncard
+      (Set.subset_iUnion (fun j => ((s j).1 : Set ℕ)) k) hfin
+    simp only [Set.ncard_coe_finset, hcard] at hsub
+    exact Nat.not_succ_le_self _ (hsub ((⋃ k, ((s k).1 : Set ℕ)).ncard + 1))
   · intro a ha b hb hab
     obtain ⟨i, hi⟩ := Set.mem_iUnion.mp ha
     obtain ⟨j, hj⟩ := Set.mem_iUnion.mp hb
-    have hai : a ∈ (s (max i j)).1 := hmono (le_max_left i j) hi
-    have hbj : b ∈ (s (max i j)).1 := hmono (le_max_right i j) hj
-    exact (s (max i j)).2.1 a hai b hbj hab
+    exact (s (max i j)).2.1 (hmono (le_max_left i j) hi) (hmono (le_max_right i j) hj) hab
   · intro n hn
     obtain ⟨i, hi⟩ := Set.mem_iUnion.mp hn
     exact (s i).2.2 n hi
