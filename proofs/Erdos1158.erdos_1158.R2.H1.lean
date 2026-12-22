@@ -5,15 +5,11 @@ open Filter
 
 theorem OMA.solution : OMA.R_Erdos1158_erdos_1158_R2.H1 := by
   intro hcore t r ht hr ε hε
-  obtain ⟨m, hm⟩ := exists_nat_gt (1 / ε)
+  obtain ⟨m, hm⟩ := exists_nat_one_div_lt hε
   set R : ℕ := r ^ (t - 1) with hR
   have hRpos : 0 < R := by positivity
   have hRR : (0 : ℝ) < R := by exact_mod_cast hRpos
-  have hjR : (0 : ℝ) < ((m + 1 : ℕ) : ℝ) := by positivity
-  have hkε : 1 / ((m + 1 : ℕ) : ℝ) ≤ ε := by
-    rw [div_le_iff₀ hjR]
-    have := (div_lt_iff₀ hε).mp hm
-    push_cast; nlinarith
+  have hkε : 1 / ((m + 1 : ℕ) : ℝ) ≤ ε := by simpa using hm.le
   have hrpow : (r : ℝ) ^ (1 - (t : ℝ)) = 1 / (R : ℝ) := by
     have e1 : (1 - (t : ℝ)) = -(((t - 1 : ℕ) : ℕ) : ℝ) := by
       rw [Nat.cast_sub (by omega)]; push_cast; ring
@@ -33,14 +29,9 @@ theorem OMA.solution : OMA.R_Erdos1158_erdos_1158_R2.H1 := by
   have hb' : (n : ℝ) ^ (t * (m + 1) * R) ≤
       (Hypergraph.partiteExtremalNumber n t r : ℝ) ^ ((m + 1) * R) * (n : ℝ) ^ ((m + 1) + R) := by
     exact_mod_cast hb
-  have hpos2 : (0 : ℝ) < (n : ℝ) ^ ((m + 1) + R) := by positivity
-  have hroot : (n : ℝ) ^ a ≤ (Hypergraph.partiteExtremalNumber n t r : ℝ) := by
-    by_contra hlt
-    push_neg at hlt
-    have h2 := pow_lt_pow_left₀ hlt (Nat.cast_nonneg _) (by positivity : (m + 1) * R ≠ 0)
-    have h3 := mul_lt_mul_of_pos_right h2 hpos2
-    rw [e] at h3
-    linarith
-  have hmono : (n : ℝ) ^ ((t : ℝ) - (r : ℝ) ^ (1 - (t : ℝ)) - ε) ≤ (n : ℝ) ^ a :=
-    Real.rpow_le_rpow_of_exponent_le hn1 (by rw [ha, hrpow]; linarith)
-  linarith
+  refine le_trans (b := (n : ℝ) ^ a) (Real.rpow_le_rpow_of_exponent_le hn1 ?_) ?_
+  · rw [ha, hrpow]
+    exact sub_le_sub_left hkε _
+  apply (pow_le_pow_iff_left₀ (Real.rpow_nonneg (Nat.cast_nonneg n) a)
+    (Nat.cast_nonneg _) (by positivity : (m + 1) * R ≠ 0)).mp
+  exact le_of_mul_le_mul_right (e.le.trans hb') (by positivity)
