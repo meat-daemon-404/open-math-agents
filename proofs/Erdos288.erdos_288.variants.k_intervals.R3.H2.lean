@@ -4,7 +4,7 @@ import OMAReductions.R_Erdos288_erdos_288_variants_k_intervals_R3
 Erdos288.erdos_288.variants.k_intervals.R3.H2: for a fixed number `k` of singleton intervals,
 only finitely many choices give an integral sum of reciprocals.
 
-Own proof (proverW62). Classical argument: for a fixed length and a fixed rational value `q`, some
+Original proof by proverW62. Classical argument: for a fixed length and a fixed rational value `q`, some
 term satisfies `1/a ≥ q/len`, so `a ≤ len/q`; removing that term leaves a shorter tuple with value
 `q - 1/a`, and induction on the length gives finiteness. An integral sum of `k` reciprocals is at
 most `k`, so only finitely many values occur.
@@ -36,19 +36,13 @@ theorem fin_recip (k : ℕ) :
         rw [← ha]
         exact Finset.sum_pos (fun j _ => inv_pos.mpr (hpos j)) Finset.univ_nonempty
       have hk1 : (0 : ℚ) < (k : ℚ) + 1 := by positivity
-      obtain ⟨j, hj⟩ : ∃ j, ((a j : ℕ) : ℚ) ≤ ((k : ℚ) + 1) / q := by
-        by_contra! h
-        have hlt : ∀ j ∈ (Finset.univ : Finset (Fin (k+1))),
-            ((a j : ℕ) : ℚ)⁻¹ < q / ((k : ℚ) + 1) := by
-          intro j _
-          have h1 := h j
-          rw [inv_lt_comm₀ (hpos j) (div_pos hq hk1), inv_div]
-          exact h1
-        have hs := Finset.sum_lt_sum_of_nonempty Finset.univ_nonempty hlt
-        rw [ha, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] at hs
-        push_cast at hs
-        rw [mul_div_cancel₀ q hk1.ne'] at hs
-        exact lt_irrefl q hs
+      have hs : (∑ _ : Fin (k+1), q / ((k : ℚ) + 1)) ≤
+          ∑ j, ((a j : ℕ) : ℚ)⁻¹ := by
+        rw [ha, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+        push_cast
+        rw [mul_div_cancel₀ q hk1.ne']
+      obtain ⟨j, _, hj⟩ := Finset.exists_le_of_sum_le Finset.univ_nonempty hs
+      rw [le_inv_comm₀ (div_pos hq hk1) (hpos j), inv_div] at hj
       have hjB : ((a j : ℕ)) ≤ B := by
         have : ((a j : ℕ) : ℚ) ≤ (B : ℚ) := hj.trans (Nat.le_ceil _)
         exact_mod_cast this
@@ -67,11 +61,9 @@ theorem fin_int (k : ℕ) :
   refine (Set.Finite.biUnion (Set.finite_le_nat k) fun n _ => fin_recip k (n : ℚ)).subset ?_
   intro a ⟨n, hn⟩
   refine Set.mem_iUnion₂.mpr ⟨n, ?_, hn⟩
-  have hle : ∑ j, ((a j : ℕ) : ℚ)⁻¹ ≤ ∑ _j : Fin k, (1 : ℚ) := by
-    apply Finset.sum_le_sum
-    intro j _
-    have h1 : (1 : ℚ) ≤ ((a j : ℕ) : ℚ) := by exact_mod_cast Nat.succ_le_of_lt (a j).pos
-    exact inv_le_one_of_one_le₀ h1
+  have hle := Finset.sum_le_sum (s := Finset.univ) (fun j _ =>
+    inv_le_one_of_one_le₀ (show (1 : ℚ) ≤ ((a j : ℕ) : ℚ) by
+      exact_mod_cast Nat.succ_le_of_lt (a j).pos))
   rw [hn] at hle
   simp at hle
   exact_mod_cast hle
