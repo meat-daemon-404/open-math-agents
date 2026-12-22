@@ -64,29 +64,23 @@ theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R4_H1_R13.H1 := b
   · apply csSup_le'
     rintro n ⟨S, hS, hfree, rfl⟩
     classical
-    have hsplit := card_filter_add_card_filter_not (s := S) (fun x => x ≤ M)
-    have h1 : (S.filter (fun x => x ≤ M)).card ≤
-        sSup {x | ∃ S, ∃ (_ : S ⊆ Finset.Icc 1 M), ∃ (_ : (S : Set ℕ).IsAPOfLengthFree k),
-          S.card = x} := by
-      apply le_csSup (bdd k M)
-      refine ⟨S.filter (fun x => x ≤ M), ?_, ?_, rfl⟩
-      · intro x hx
-        obtain ⟨hxS, hxM⟩ := mem_filter.mp hx
-        have := mem_Icc.mp (hS hxS)
-        exact mem_Icc.mpr ⟨this.1, hxM⟩
-      · exact free_mono (by intro x hx; exact (mem_filter.mp hx).1) hfree
-    have h2 : (S.filter (fun x => ¬ x ≤ M)).card ≤
-        sSup {x | ∃ S, ∃ (_ : S ⊆ Finset.Icc 1 N), ∃ (_ : (S : Set ℕ).IsAPOfLengthFree k),
-          S.card = x} := by
-      have hinj : Set.InjOn (fun x => x - M) (S.filter (fun x => ¬ x ≤ M) : Set ℕ) := by
+    rw [← card_filter_add_card_filter_not (s := S) (fun x => x ≤ M)]
+    apply Nat.add_le_add
+    · apply le_csSup (bdd k M)
+      refine ⟨S.filter (fun x => x ≤ M), ?_, free_mono (fun x hx => (mem_filter.mp hx).1) hfree, rfl⟩
+      intro x hx
+      obtain ⟨hxS, hxM⟩ := mem_filter.mp hx
+      exact mem_Icc.mpr ⟨(mem_Icc.mp (hS hxS)).1, hxM⟩
+    · let T := S.filter (fun x => ¬ x ≤ M)
+      have hinj : Set.InjOn (fun x => x - M) (T : Set ℕ) := by
         intro x hx y hy hxy
-        have hx' := (mem_filter.mp hx).2
-        have hy' := (mem_filter.mp hy).2
+        have := (mem_filter.mp hx).2
+        have := (mem_filter.mp hy).2
         simp only at hxy
         omega
       rw [← card_image_of_injOn hinj]
       apply le_csSup (bdd k N)
-      refine ⟨(S.filter (fun x => ¬ x ≤ M)).image (fun x => x - M), ?_, ?_, rfl⟩
+      refine ⟨T.image (fun x => x - M), ?_, ?_, rfl⟩
       · intro y hy
         obtain ⟨x, hx, rfl⟩ := mem_image.mp hy
         obtain ⟨hxS, hxM⟩ := mem_filter.mp hx
@@ -97,6 +91,4 @@ theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R4_H1_R13.H1 := b
         obtain ⟨x, hx, rfl⟩ := mem_image.mp hy
         obtain ⟨hxS, hxM⟩ := mem_filter.mp hx
         show x - M + M ∈ (S : Set ℕ)
-        rw [Nat.sub_add_cancel (by omega)]
-        exact hxS
-    omega
+        rwa [Nat.sub_add_cancel (by omega)]

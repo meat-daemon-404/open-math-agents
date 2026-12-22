@@ -23,23 +23,22 @@ theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R50_H1_R1.H2 :=
             have := mem_Icc.1 (hS hb1); have := mem_Icc.1 (hS hb2); omega
           simp [Miss, card_sdiff_of_subset hsub, hgc]
       _ = M * (K - S.card) ^ q := by simp
-    have hR : (K : ℝ) ^ q ≤ M * ((K : ℝ) - S.card) ^ q := by
-      simpa [Nat.cast_sub hsK] using (by exact_mod_cast hle : ((K ^ q : ℕ) : ℝ) ≤ (M * (K - S.card) ^ q : ℕ))
-    have hKr : (0 : ℝ) < K := by exact_mod_cast (by omega : 0 < K)
-    have hMr : (0 : ℝ) < M := by exact_mod_cast hM
-    have hsKr : (S.card : ℝ) ≤ K := by exact_mod_cast hsK
+    have hR := (Nat.cast_le (α := ℝ)).2 hle
+    push_cast [Nat.cast_sub hsK] at hR
+    have hKr : (0 : ℝ) < K := by positivity
+    have hMr : (0 : ℝ) < M := by positivity
     have h2 : (((K : ℝ) - S.card) / K) ^ q ≤ exp (q * -((S.card : ℝ) / K)) := by
       rw [exp_nat_mul]
-      refine pow_le_pow_left₀ (div_nonneg (by linarith) hKr.le) ?_ q
+      refine pow_le_pow_left₀ (div_nonneg (sub_nonneg.2 (by exact_mod_cast hsK)) hKr.le) ?_ q
       rw [sub_div, div_self hKr.ne']
-      linarith [add_one_le_exp (-((S.card : ℝ) / K))]
+      exact one_sub_le_exp_neg _
     have h4 : (q : ℝ) * -((S.card : ℝ) / K) < -log M := by
       rw [mul_neg, mul_div_assoc', neg_lt_neg_iff, lt_div_iff₀ hKr]
       dsimp [K]; push_cast; linarith
     have h5 := mul_lt_mul_of_pos_left ((div_lt_iff₀ (pow_pos hKr q)).1 <| div_pow ((K : ℝ) - S.card) K q ▸
       h2.trans_lt ((exp_lt_exp.2 h4).trans_eq (by rw [exp_neg, exp_log hMr]))) hMr
     rw [← mul_assoc, mul_inv_cancel₀ hMr.ne', one_mul] at h5
-    linarith
+    exact h5.not_ge hR
   obtain ⟨σ, hσΩ, hσ⟩ := hex
   refine ⟨σ, fun x hx => ?_⟩
   have hm := hσ x hx

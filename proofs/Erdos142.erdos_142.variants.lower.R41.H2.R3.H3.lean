@@ -27,17 +27,12 @@ theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R41_H2_R3.H3 := f
     have h3 := log_le_log (by positivity) h
     rw [log_pow, log_mul (by norm_num) hNR.ne', show (4 : ℝ) = 2 ^ 2 by norm_num, log_pow] at h3
     push_cast at h3; linarith
-  have hharm : ∀ Q, M ≤ Q → log ((Q : ℝ) + 1) - log ((M : ℝ) + 1) ≤ ∑ x ∈ Ioc M Q, ((x : ℝ))⁻¹ := fun Q hQ => by
-    induction Q, hQ using Nat.le_induction with
-    | base => simp
-    | succ Q hQ ih =>
-      rw [sum_Ioc_succ_top hQ]
-      have h1 := log_le_sub_one_of_pos (show (0 : ℝ) < ((Q : ℝ) + 1 + 1) / ((Q : ℝ) + 1) by positivity)
-      rw [log_div (by positivity) (by positivity)] at h1
-      have h2 : ((Q : ℝ) + 1 + 1) / ((Q : ℝ) + 1) - 1 = ((Q : ℝ) + 1)⁻¹ := by field_simp; ring
-      push_cast; linarith
   have hS : L / 4 ≤ ∑ x ∈ Ioc M N, ((x : ℝ))⁻¹ := by
-    linarith [hharm N hMN, log_le_log hNR (show (N : ℝ) ≤ N + 1 by linarith)]
+    have h := (inv_antitoneOn_Icc_right (by positivity)).integral_le_sum_Ico (Nat.succ_le_succ hMN)
+    rw [show Ico M.succ N.succ = Ioc M N by ext; simp <;> omega,
+      integral_inv (by simp [Set.mem_uIcc] <;> grind), log_div (by positivity) (by positivity)] at h
+    push_cast at h
+    linarith [log_le_log hNR (show (N : ℝ) ≤ N + 1 by linarith)]
   have hsum : (L / 2) ^ s * (L / 4) ≤ ∑ n ∈ Icc 1 N, log (n : ℝ) ^ s / n :=
     calc (L / 2) ^ s * (L / 4) ≤ (L / 2) ^ s * ∑ x ∈ Ioc M N, ((x : ℝ))⁻¹ := by gcongr
       _ = ∑ x ∈ Ioc M N, (L / 2) ^ s * ((x : ℝ))⁻¹ := mul_sum _ _ _
