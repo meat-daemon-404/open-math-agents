@@ -10,24 +10,20 @@ theorem OMA.solution : OMA.R_Erdos462_erdos_462_R1_H1_R1.H3 := by
     linarith [(Nat.cast_nonneg n : (0:ℝ) ≤ n)]
   have hz0 : z ≠ 0 := by
     rintro rfl
-    rw [riemannZeta_zero] at h0
-    norm_num at h0
+    norm_num [riemannZeta_zero] at h0
   have h1 : 1 - z ≠ 1 := fun h => hz0 (by linear_combination -h)
   refine ⟨h1, ?_⟩
   have key := riemannZeta_one_sub hre h1
   rw [sub_sub_cancel, h0] at key
   have hpi : (Real.pi : ℂ) ≠ 0 := by exact_mod_cast Real.pi_ne_zero
-  have hP : (2 * (Real.pi : ℂ)) ^ (-(1 - z)) ≠ 0 := by
-    rw [Ne, cpow_eq_zero_iff]; push Not
-    exact fun h => (hpi (by linear_combination h / 2)).elim
+  have hP : (2 * (Real.pi : ℂ)) ^ (-(1 - z)) ≠ 0 :=
+    cpow_ne_zero_iff.2 (.inl (mul_ne_zero two_ne_zero hpi))
   have hC : cos (Real.pi * (1 - z) / 2) ≠ 0 := by
     intro hc
     obtain ⟨k, hk⟩ := cos_eq_zero_iff.mp hc
     have hzk : z = -2 * (k : ℂ) := by
-      have : (Real.pi : ℂ) * ((1 - z) - (2 * k + 1)) = 0 := by linear_combination 2 * hk
-      rcases mul_eq_zero.mp this with h | h
-      · exact absurd h hpi
-      · linear_combination -h
+      apply mul_left_cancel₀ hpi
+      linear_combination -2 * hk
     rcases lt_trichotomy k 0 with hk0 | hk0 | hk0
     · have := congrArg Complex.re hzk
       simp at this
