@@ -23,12 +23,8 @@ theorem OMA.solution : OMA.R_Erdos417_erdos_417_parts_ii_R1_H2_R1.H1 := by
   have key := hN ⌊x⌋₊ hnN
   have hD : D x = ↑((Finset.Icc 1 ⌊x⌋₊).image totient) := by
     ext k
-    simp only [D, Set.mem_image, Set.mem_setOf_eq, Finset.coe_image, Finset.coe_Icc, Set.mem_Icc]
-    constructor
-    · rintro ⟨a, ⟨h1, h2⟩, rfl⟩
-      exact ⟨a, ⟨h1, Nat.le_floor h2⟩, rfl⟩
-    · rintro ⟨a, ⟨h1, h2⟩, rfl⟩
-      exact ⟨a, ⟨h1, (Nat.le_floor_iff hx0).mp h2⟩, rfl⟩
+    simp only [D, Finset.coe_image, Finset.coe_Icc, Set.mem_image, Set.mem_setOf_eq,
+      Set.mem_Icc, Nat.le_floor_iff hx0]
   have hsub : V x \ W x ⊆ ↑(((Finset.range (⌊x⌋₊ + 1)).filter (fun k => k ∈ range totient)) \
       ((Finset.Icc 1 (2 * ⌊x⌋₊)).image totient)) := by
     intro k hk
@@ -45,23 +41,10 @@ theorem OMA.solution : OMA.R_Erdos417_erdos_417_parts_ii_R1_H2_R1.H1 := by
   have hc1 := Set.ncard_le_ncard hsub (Finset.finite_toSet _)
   rw [Set.ncard_coe_finset] at hc1
   rw [hD, Set.ncard_coe_finset]
-  generalize ((Finset.range (⌊x⌋₊ + 1)).filter (fun k => k ∈ range totient) \
-      (Finset.Icc 1 (2 * ⌊x⌋₊)).image totient).card = A at hc1 key
   have hpos : 0 < ((Finset.Icc 1 ⌊x⌋₊).image totient).card := by
     apply Finset.card_pos.mpr
     exact ⟨1, Finset.mem_image.mpr ⟨1, Finset.mem_Icc.mpr ⟨le_rfl, by omega⟩, by simp⟩⟩
-  generalize ((Finset.Icc 1 ⌊x⌋₊).image totient).card = C at hpos key
-  generalize (V x \ W x).ncard = B at hc1
-  have hk' : ((m : ℝ) + 1) * A ≤ C := by exact_mod_cast key
-  have hεm : 1 < ε * ((m : ℝ) + 1) := by
-    rw [div_lt_iff₀ (by positivity)] at hm
-    linarith
-  have hC : (0 : ℝ) < C := by exact_mod_cast hpos
-  have hB : (B : ℝ) ≤ A := by exact_mod_cast hc1
-  rw [Real.dist_eq, sub_zero, abs_of_nonneg (by positivity), div_lt_iff₀ hC]
-  rcases Nat.eq_zero_or_pos A with hA | hA
-  · subst hA
-    simp only [Nat.cast_zero] at hB
-    nlinarith
-  · have hA' : (0 : ℝ) < A := by exact_mod_cast hA
-    nlinarith
+  rw [Real.dist_eq, sub_zero, abs_of_nonneg (by positivity)]
+  refine lt_of_le_of_lt ?_ hm
+  rw [div_le_div_iff₀ (by positivity) (by positivity), one_mul, mul_comm]
+  exact_mod_cast (Nat.mul_le_mul_left (m + 1) hc1).trans key
