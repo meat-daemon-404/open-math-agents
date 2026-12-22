@@ -27,11 +27,9 @@ theorem OMA.solution : type_of% @Erdos357.erdos_357.variants.infinite_set_lower_
   -- Exactly j elements of the range are strictly below A j.
   have linear (j : ℕ) (hj : N < j) : A j < B * j := by
     have he : Set.range A ∩ Set.Iio (A j) = A '' Set.Iio j := by
-      ext x
-      simp only [Set.mem_inter_iff, Set.mem_range, Set.mem_Iio, Set.mem_image]
-      exact ⟨fun ⟨⟨i, e⟩, hi⟩ => ⟨i, hA.lt_iff_lt.mp (e.symm ▸ hi), e⟩,
-        fun ⟨i, hi, hi'⟩ => ⟨⟨i, hi'⟩, hi' ▸ hA hi⟩⟩
-    have hj' : 0 < A j := lt_of_lt_of_le (Nat.zero_lt_of_lt hj) (hA.id_le j)
+      rw [Set.inter_comm, ← Set.image_preimage_eq_inter_range,
+        show A ⁻¹' Set.Iio (A j) = Set.Iio j from Set.ext fun _ => hA.lt_iff_lt]
+    have hj' : 0 < A j := (Nat.zero_lt_of_lt hj).trans_le (hA.id_le j)
     have ht := hN j hj.le
     simp only [Set.partialDensity, Set.inter_univ, Set.univ_inter, he,
       Set.ncard_image_of_injective _ hA.injective, Set.ncard_Iio_nat] at ht
@@ -47,9 +45,7 @@ theorem OMA.solution : type_of% @Erdos357.erdos_357.variants.infinite_set_lower_
     rw [card_sigma]
     refine (sum_congr rfl (g := fun _ => 2 ^ (2 * m)) ?_).trans (by simp)
     intro i hi
-    simp only [card_product, Nat.card_Ico, Nat.card_Icc, Nat.add_sub_cancel,
-      pow_succ (2 : ℕ) (m + i), mul_two]
-    exact prod i (mem_range.mp hi)
+    simpa [pow_succ, mul_two] using prod i (mem_range.mp hi)
   let J (p : Σ _ : ℕ, ℕ × ℕ) := Ico p.2.1 (p.2.1 + p.2.2)
   have bound : S.card ≤ (range (3 * B * 2 ^ (2 * m))).card := by
     apply card_le_card_of_injOn (fun p => ∑ j ∈ J p, A j)
@@ -79,9 +75,7 @@ theorem OMA.solution : type_of% @Erdos357.erdos_357.variants.infinite_set_lower_
     · rintro ⟨i, x, l⟩ hp ⟨k, y, r⟩ hq he
       simp only [S, mem_coe, mem_sigma, mem_product, mem_range, mem_Ico, mem_Icc] at hp hq
       have conn (p) : (J p : Set ℕ).OrdConnected := by
-        unfold J
-        rw [coe_Ico]
-        exact Set.ordConnected_Ico
+        simp [J, Set.ordConnected_Ico]
       have eq := congrArg (fun t : Finset ℕ => (t : Set ℕ)) (hd (conn _) (conn _) he)
       simp only [J, coe_Ico, Set.Ico_eq_Ico_iff (Or.inl (show x < x + l by omega))] at eq
       have hi := Nat.log_eq_of_pow_le_of_lt_pow hp.2.1.1 hp.2.1.2
