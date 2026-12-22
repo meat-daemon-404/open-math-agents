@@ -36,7 +36,7 @@ theorem OMA.solution : OMA.R_Erdos81_erdos_81_R1_H1_R1.H2 := by
   set F := S.powerset.filter (fun D => sep D) with hF
   have hD0F : (S.erase a).erase b ∈ F := by
     rw [hF, mem_filter, mem_powerset]
-    exact ⟨fun x hx => (mem_erase.mp (mem_erase.mp hx).2).2, hD0⟩
+    exact ⟨((hsep _).mp hD0).1, hD0⟩
   obtain ⟨C, hCF, hCmin⟩ := exists_min_image F card ⟨_, hD0F⟩
   rw [hF, mem_filter, mem_powerset] at hCF
   obtain ⟨hCS, hCsep⟩ := hCF
@@ -44,11 +44,8 @@ theorem OMA.solution : OMA.R_Erdos81_erdos_81_R1_H1_R1.H2 := by
   obtain ⟨_, haC, hbC, hCwalk⟩ := hC
   have hminimal : ∀ D : Finset (Fin n), D ⊆ C → sep D → C ⊆ D := by
     intro D hDC hD
-    have hDF : D ∈ F := by
-      rw [hF, mem_filter, mem_powerset]
-      exact ⟨hDC.trans hCS, hD⟩
-    have := hCmin D hDF
-    exact (eq_of_subset_of_card_le hDC this).symm ▸ le_refl _
+    have hDF : D ∈ F := mem_filter.2 ⟨mem_powerset.2 (hDC.trans hCS), hD⟩
+    exact (eq_of_subset_of_card_le hDC (hCmin D hDF)).symm ▸ le_refl _
   -- the side of `a`
   set L := S.filter (fun v => v ∉ C ∧ ∃ w : G.Walk a v, ∀ x ∈ w.support, x ∈ S ∧ x ∉ C) with hL
   set R := (S \ C) \ L with hR
@@ -59,17 +56,9 @@ theorem OMA.solution : OMA.R_Erdos81_erdos_81_R1_H1_R1.H2 := by
   refine ⟨L, R, C, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hCsep, hminimal⟩
   · ext v
     simp only [mem_union, hR, mem_sdiff]
-    constructor
-    · intro hv
-      by_cases hvC : v ∈ C
-      · exact Or.inr hvC
-      · by_cases hvL : v ∈ L
-        · exact Or.inl (Or.inl hvL)
-        · exact Or.inl (Or.inr ⟨⟨hv, hvC⟩, hvL⟩)
-    · rintro ((hv | ⟨⟨hv, _⟩, _⟩) | hv)
-      · exact (hLS v hv).1
-      · exact hv
-      · exact hCS hv
+    have hc : v ∈ C → v ∈ S := fun hv => hCS hv
+    have hl := hLS v
+    tauto
   · rw [hR]; exact disjoint_sdiff
   · rw [Finset.disjoint_left]
     intro v hv hvC
@@ -80,9 +69,7 @@ theorem OMA.solution : OMA.R_Erdos81_erdos_81_R1_H1_R1.H2 := by
     exact hv.1.2 hvC
   · rw [hL, mem_filter]
     refine ⟨ha, haC, Walk.nil, ?_⟩
-    intro x hx
-    rw [Walk.support_nil, List.mem_singleton] at hx
-    exact hx ▸ ⟨ha, haC⟩
+    simp [ha, haC]
   · rw [hR, mem_sdiff, mem_sdiff]
     refine ⟨⟨hb, hbC⟩, ?_⟩
     intro hbL

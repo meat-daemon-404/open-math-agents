@@ -13,39 +13,25 @@ theorem OMA.solution : OMA.R_Erdos295_erdos_295_R1_H2_R1.H1 := by
     Nat.Coprime.coprime_dvd_right hdvd (hcop.pow_right 2)
   have hdq : d ∣ q * r.den := by
     apply hcd.symm.dvd_of_dvd_mul_left
-    have e : r.num.natAbs * (q * r.den) = r.den ^ 2 + d * r.den := by
-      calc r.num.natAbs * (q * r.den) = (r.num.natAbs * q) * r.den := by ring
-        _ = (r.den + d) * r.den := by rw [← hq]
-        _ = r.den ^ 2 + d * r.den := by ring
-    rw [e]
+    rw [← mul_assoc, ← hq, add_mul, ← pow_two]
     exact dvd_add hdvd (dvd_mul_right d _)
   obtain ⟨z, hz⟩ := hdq
   have hq0 : 0 < q := by
-    rcases Nat.eq_zero_or_pos q with h | h
-    · subst h
-      rw [Nat.mul_zero] at hq
-      omega
-    · exact h
+    by_contra! h
+    rw [show q = 0 by omega, Nat.mul_zero] at hq
+    omega
   have hqz : q < z := by
-    by_contra hle
-    have h1 : z ≤ q := by omega
-    have h2 : d * z ≤ d * q := Nat.mul_le_mul_left d h1
-    have h3 : q * d < q * r.den := Nat.mul_lt_mul_of_pos_left hdv hq0
-    nlinarith
+    suffices d * q < d * z from Nat.lt_of_mul_lt_mul_left this
+    rw [← hz, mul_comm d]
+    exact Nat.mul_lt_mul_of_pos_left hdv hq0
   refine ⟨q, z, hq0, hqz, hq.symm, ?_⟩
-  have hu' : ((r.num.natAbs : ℕ) : ℚ) = (r.num : ℚ) := by
-    have h0 : ((r.num.natAbs : ℕ) : ℤ) = r.num := Int.natAbs_of_nonneg hnum.le
-    rw [← Int.cast_natCast, h0]
   have key : r = ((r.num.natAbs : ℕ) : ℚ) / (r.den : ℚ) := by
-    rw [hu', Rat.num_div_den]
+    rw [← Int.cast_natCast, Int.natAbs_of_nonneg hnum.le, Rat.num_div_den]
   have hv0 : (r.den : ℚ) ≠ 0 := by exact_mod_cast r.den_nz
-  have hq0' : (q : ℚ) ≠ 0 := by exact_mod_cast hq0.ne'
-  have hz0' : (z : ℚ) ≠ 0 := by
-    have : 0 < z := by omega
-    exact_mod_cast this.ne'
+  have hq0' : (q : ℚ) ≠ 0 := by positivity
+  have hz0' : (z : ℚ) ≠ 0 := by exact_mod_cast (hq0.trans hqz).ne'
   have hq' : (r.den : ℚ) + d = (r.num.natAbs : ℚ) * q := by exact_mod_cast hq
-  have hz' : (q : ℚ) * r.den = d * z := by exact_mod_cast hz
-  have fin : ((r.num.natAbs : ℕ) : ℚ) / (r.den : ℚ) = 1 / (q : ℚ) + 1 / (z : ℚ) := by
-    rw [div_add_div _ _ hq0' hz0', div_eq_div_iff hv0 (mul_ne_zero hq0' hz0')]
-    linear_combination (-(z : ℚ)) * hq' - hz'
-  exact key.trans fin
+  qify at hz
+  refine key.trans ?_
+  rw [div_add_div _ _ hq0' hz0', div_eq_div_iff hv0 (mul_ne_zero hq0' hz0')]
+  linear_combination (-(z : ℚ)) * hq' - hz
