@@ -12,21 +12,16 @@ contained in the second and the counting bound carries over.
 theorem OMA.solution : OMA.R_Erdos971_erdos_971_R1_H2_R1.H1 := by
   rintro ⟨m, M, N, hm, hM, h⟩
   refine ⟨m, M, hm, hM, ?_⟩
-  rw [Filter.eventually_atTop]
-  refine ⟨max N 1, fun d hd => ?_⟩
+  refine Filter.eventually_atTop.mpr ⟨max N 1, fun d hd => ?_⟩
   refine le_trans (h d (le_of_max_le_left hd)) (Nat.mul_le_mul_left _ (Finset.card_le_card ?_))
   intro a ha
   simp only [Finset.mem_filter] at ha ⊢
   refine ⟨ha.1, ha.2.1, fun p hp hpa => ?_⟩
-  have h1 := ha.2.2 p hp hpa
   have hd1 : (1 : ℝ) ≤ d := by exact_mod_cast (le_of_max_le_right hd)
   have hpos : (0 : ℝ) < (d : ℝ) ^ ((m + 1) * d.totient) := by positivity
-  have hlog := (Real.log_lt_iff_lt_exp hpos).mpr h1
+  have hlog := (Real.log_lt_iff_lt_exp hpos).mpr (ha.2.2 p hp hpa)
   rw [Real.log_pow] at hlog
   push_cast at hlog
   have hm' : (0 : ℝ) < m := by exact_mod_cast hm
-  rw [show (1 + 1 / (m : ℝ)) * (d.totient : ℝ) * Real.log d =
-      ((m : ℝ) + 1) * (d.totient : ℝ) * Real.log d / m by field_simp]
-  rw [div_lt_iff₀ hm']
+  field_simp
   linarith
-
