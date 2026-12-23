@@ -1,6 +1,6 @@
 import OMAReductions.R_Erdos409_erdos_409_parts_ii_R1
 
-/-! A repeated value in the backward totient chain forces a repetition one step earlier. -/
+/- A repeated value in the backward totient chain forces a repetition one step earlier. -/
 
 theorem OMA.solution : OMA.R_Erdos409_erdos_409_parts_ii_R1.H1 := by
   rintro ⟨a, hp, h01, h⟩
@@ -8,15 +8,13 @@ theorem OMA.solution : OMA.R_Erdos409_erdos_409_parts_ii_R1.H1 := by
     induction k with
     | zero => exact ⟨hp.two_le, h01⟩
     | succ k ih =>
-      change 2 ≤ a (k+1) ∧ a (k+1) < a (k+2)
-      have step : (a (k+2)).totient + 1 = a (k+1) := h (k+1)
-      have bound := Nat.totient_le (a (k+2))
-      have strict := Nat.totient_lt (a (k+2)) (by omega)
-      have ne : a (k+2) ≠ a (k+1) := by
-        intro eqn
-        rw [eqn, h k] at step
-        omega
-      exact ⟨by omega, by omega⟩
+      have step := h (k+1)
+      have bound := Nat.totient_le (a (k+1+1))
+      have strict := Nat.totient_lt (a (k+1+1)) (by omega)
+      refine ⟨by omega, lt_of_le_of_ne (by omega) ?_⟩
+      intro eqn
+      rw [← eqn, h k] at step
+      omega
   refine ⟨a 0, hp, Set.infinite_of_injective_forall_mem
     (strictMono_nat_of_lt_succ (fun k => (growth k).2)).injective ?_⟩
   intro k
