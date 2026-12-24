@@ -18,12 +18,14 @@ theorem OMA.solution : OMA.R_Erdos322_erdos_322_R3.H2 := by
   set R : Finset (Fin k → Fin (n + 1)) :=
     Finset.univ.filter (fun b => (∀ i, 0 < (b i : ℕ)) ∧ ∑ i, (b i : ℕ) ^ k = n)
   have hRcard : R.card = representationCount k n := rfl
+  have row (a) (ha : a ∈ F) (j) :
+      (∀ i, 0 < (a j i : ℕ)) ∧ (∑ i, (a j i : ℕ) ^ k) = n := by
+    obtain ⟨haS, hsum⟩ := Finset.mem_filter.mp ha
+    have hcond := (Finset.mem_filter.mp haS).2
+    exact ⟨hcond.1 j, (hcond.2.2 j).trans hsum⟩
   have hle_n : ∀ a ∈ F, ∀ j i, (a j i : ℕ) < n + 1 := by
     intro a ha j i
-    have haS := (Finset.mem_filter.mp ha).1
-    have hsum0 : (∑ i', (a 0 i' : ℕ) ^ k) = n := (Finset.mem_filter.mp ha).2
-    have hcond := (Finset.mem_filter.mp haS).2
-    have hsumj : (∑ i', (a j i' : ℕ) ^ k) = n := (hcond.2.2 j).trans hsum0
+    have hsumj := (row a ha j).2
     have hpow : (a j i : ℕ) ≤ (a j i : ℕ) ^ k := Nat.le_self_pow (by omega) _
     have hterm : (a j i : ℕ) ^ k ≤ ∑ i', (a j i' : ℕ) ^ k :=
       Finset.single_le_sum (f := fun i' => (a j i' : ℕ) ^ k) (fun _ _ => Nat.zero_le _) (Finset.mem_univ i)
@@ -31,13 +33,7 @@ theorem OMA.solution : OMA.R_Erdos322_erdos_322_R3.H2 := by
   let toTuple : {a // a ∈ F} → (Fin (m + 1) → {b // b ∈ R}) :=
     fun ⟨a, ha⟩ j =>
       ⟨fun i => ⟨(a j i : ℕ), hle_n a ha j i⟩, by
-        have haS := (Finset.mem_filter.mp ha).1
-        have hsum0 : (∑ i', (a 0 i' : ℕ) ^ k) = n := (Finset.mem_filter.mp ha).2
-        have hcond := (Finset.mem_filter.mp haS).2
-        refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_, ?_⟩
-        · intro i
-          exact hcond.1 j i
-        · exact (hcond.2.2 j).trans hsum0⟩
+        exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, row a ha j⟩⟩
   have hinj : Function.Injective toTuple := by
     rintro ⟨a₁, ha₁⟩ ⟨a₂, ha₂⟩ heq
     apply Subtype.ext
