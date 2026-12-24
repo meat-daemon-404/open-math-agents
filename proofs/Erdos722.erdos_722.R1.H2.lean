@@ -1,6 +1,6 @@
 import OMAReductions.R_Erdos722_erdos_722_R1
 
-/-! Deterministic assembly of a block design from two complementary decompositions. -/
+/- Deterministic assembly of a block design from two complementary decompositions. -/
 -- First proof: @Genbox (OMA #35115).
 -- Credit: @vincentkoc (shorter proof).
 open Finset
@@ -47,11 +47,5 @@ theorem OMA.solution : OMA.R_Erdos722_erdos_722_R1.H2 := by
   have one : ((u ∪ b).filter fun B => A ∈ B.powersetCard r).card = 1 := by
     rw [filter_union]
     simp only [complement] at h2
-    by_cases h : A ∈ c
-    · rw [if_neg (not_not_intro h)] at h2
-      rw [card_eq_zero.mp h2, union_empty]
-      simpa only [if_pos h] using h1
-    · rw [if_neg h] at h1
-      rw [card_eq_zero.mp h1, empty_union]
-      simpa only [if_pos h] using h2
+    by_cases h : A ∈ c <;> simp [h, -filter_eq_empty_iff] at h1 h2 <;> simp [h1, h2]
   simpa only [mem_filter, mem_powersetCard, size, and_true] using card_eq_one_iff_existsUnique.mp one

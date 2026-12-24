@@ -1,11 +1,11 @@
 import OMAReductions.R_Erdos945_erdos_945_variants_equivalence_R1
 
 -- Credit: @mrcoven94
-/-!
+/-
 # Erdős 945, from a constant exponent to the big-O bound
 
 A sufficiently long interval contains two integers with equal divisor counts.
-For intervals starting below the threshold, use a fixed pair above it.
+Start the collision interval at the later of the threshold and the first integer.
 -/
 
 open Erdos945 Filter Real
@@ -15,7 +15,6 @@ theorem OMA.solution : OMA.R_Erdos945_erdos_945_variants_equivalence_R1.H2 := by
   obtain ⟨X₀, hX₀⟩ := eventually_atTop.1 hEv
   refine ⟨fun _ => C + 1, Asymptotics.isBigO_const_one ℝ (C + 1) atTop, ?_⟩
   let t₀ := max X₀ 1
-  obtain ⟨a₀, b₀, hab₀, ha₀, hb₀, heq₀⟩ := hX₀ t₀ (le_max_left _ _)
   let B := t₀ + log t₀ ^ C
   have hlim : Tendsto (fun x : ℝ => log x ^ (C + 1)) atTop atTop :=
     (tendsto_rpow_atTop (by positivity : 0 < C + 1)).comp tendsto_log_atTop
@@ -26,10 +25,7 @@ theorem OMA.solution : OMA.R_Erdos945_erdos_945_variants_equivalence_R1.H2 := by
   have hstep : 1 + log x ^ C ≤ log x ^ (C + 1) := by
     rw [rpow_add_one hpos.ne']
     have hone := one_le_rpow (by linarith : 1 ≤ log x) hC.le
-    calc
-      _ ≤ log x ^ C + log x ^ C := add_le_add_left hone _
-      _ = log x ^ C * 2 := (mul_two _).symm
-      _ ≤ _ := mul_le_mul_of_nonneg_left hlog (by positivity)
+    nlinarith
   refine le_trans ?_ (Nat.floor_le hpow)
   rw [Nat.cast_le]
   unfold F
@@ -39,21 +35,20 @@ theorem OMA.solution : OMA.R_Erdos945_erdos_945_variants_equivalence_R1.H2 := by
   rcases Nat.eq_zero_or_pos k with rfl | hk
   · simpa using hpow
   by_contra! hlarge
-  have mem {t u : ℝ} (ht : (n : ℝ) < t) (hu : u ≤ (n : ℝ) + k)
-      {m : ℕ} (hm : (m : ℝ) ∈ Set.Icc t u) : m ∈ Set.Ioc n (n + k) := by
-    exact ⟨by exact_mod_cast ht.trans_le hm.1, by exact_mod_cast hm.2.trans hu⟩
-  by_cases hstart : t₀ ≤ (n : ℝ) + 1
-  · let t := (n : ℝ) + 1
-    have ht : 1 ≤ t := (le_max_right _ _).trans hstart
+  let t := max t₀ ((n : ℝ) + 1)
+  have ht : t₀ ≤ t := le_max_left _ _
+  have hn : (n : ℝ) < t := lt_of_lt_of_le (lt_add_one _) (le_max_right _ _)
+  have hu : t + log t ^ C ≤ (n : ℝ) + k := by
+    rcases le_total ((n : ℝ) + 1) t₀ with h | h
+    · rw [show t = t₀ from max_eq_left h]
+      exact hB.trans (hlarge.le.trans (le_add_of_nonneg_left (by positivity)))
     have hk' : (1 : ℝ) ≤ k := by exact_mod_cast Nat.succ_le_of_lt hk
-    have htx : t ≤ x := (add_le_add_right hk' _).trans hnk
-    have hmono := rpow_le_rpow (log_nonneg ht) (log_le_log (by linarith) htx) hC.le
-    obtain ⟨a, b, hab, ha, hb, heq⟩ := hX₀ t ((le_max_left _ _).trans hstart)
-    have hu : t + log t ^ C ≤ (n : ℝ) + k := by
-      rw [show t = (n : ℝ) + 1 from rfl, add_assoc]
-      exact add_le_add_right ((add_le_add_right hmono 1).trans (hstep.trans hlarge.le)) _
-    have hn : (n : ℝ) < t := lt_add_one _
-    exact hab (hinj (mem hn hu ha) (mem hn hu hb) heq)
-  · have hn : (n : ℝ) < t₀ := by linarith
-    have hu : B ≤ (n : ℝ) + k := hB.trans (hlarge.le.trans (le_add_of_nonneg_left (by positivity)))
-    exact hab₀ (hinj (mem hn hu ha₀) (mem hn hu hb₀) heq₀)
+    have htx : (n : ℝ) + 1 ≤ x := (add_le_add_right hk' _).trans hnk
+    have hmono := rpow_le_rpow (log_nonneg (show 1 ≤ (n : ℝ) + 1 by simp))
+      (log_le_log (by positivity) htx) hC.le
+    rw [show t = (n : ℝ) + 1 from max_eq_right h]
+    linarith
+  obtain ⟨a, b, hab, ha, hb, heq⟩ := hX₀ t ((le_max_left _ _).trans ht)
+  have mem {m : ℕ} (hm : (m : ℝ) ∈ Set.Icc t (t + log t ^ C)) : m ∈ Set.Ioc n (n + k) :=
+    ⟨by exact_mod_cast hn.trans_le hm.1, by exact_mod_cast hm.2.trans hu⟩
+  exact hab (hinj (mem ha) (mem hb) heq)
