@@ -8,7 +8,7 @@ theorem OMA.solution : OMA.R_Erdos1206_erdos_1206_parts_i_R1_H2_R1.H1 := by
   let m := Nat.log 2 N
   have hlow : 2 ^ m ≤ N := Nat.pow_log_le_self 2 (by omega)
   have hhigh : N ≤ 2 * 2 ^ m := by
-    simpa [m, pow_succ, Nat.mul_comm] using (Nat.lt_pow_succ_log_self (by decide : 1 < 2) N).le
+    simpa [m, pow_succ'] using (Nat.lt_pow_succ_log_self (by decide : 1 < 2) N).le
   obtain ⟨A, hA, hsym, hcard⟩ := hm m
   refine ⟨A, hA.trans (Finset.Icc_subset_Icc_right hlow), ?_, ?_⟩
   · have ordered : ∀ a ∈ A, ∀ b ∈ A, ∀ c ∈ A, ∀ d ∈ A,
@@ -16,17 +16,13 @@ theorem OMA.solution : OMA.R_Erdos1206_erdos_1206_parts_i_R1_H2_R1.H1 := by
       intro a ha b hb c hc d hd hab hcd he
       have mono : StrictMono (fun x : ℕ => x ^ 3) :=
         fun _ _ h => Nat.pow_lt_pow_left h (by decide)
-      rcases lt_trichotomy a c with hac | hac | hca
-      · have hdb : d < b := by
-          by_contra! hbd
-          exact (add_lt_add_of_lt_of_le (mono hac) (mono.monotone hbd)).ne he
-        exact (hsym a ha b hb c hc d hd hac hcd hdb he).elim
-      · subst c
-        exact ⟨rfl, mono.injective (Nat.add_left_cancel he)⟩
-      · have hbd : b < d := by
-          by_contra! hdb
-          exact (add_lt_add_of_lt_of_le (mono hca) (mono.monotone hdb)).ne he.symm
-        exact (hsym c hc d hd a ha b hb hca hab hbd he.symm).elim
+      wlog hac : a ≤ c generalizing a b c d
+      · exact (this c hc d hd a ha b hb hcd hab he.symm (le_of_not_ge hac)).imp Eq.symm Eq.symm
+      rcases hac.eq_or_lt with rfl | h
+      · exact ⟨rfl, mono.injective (Nat.add_left_cancel he)⟩
+      · have hpow : a ^ 3 < c ^ 3 := mono h
+        have hdb : d ^ 3 < b ^ 3 := by omega
+        exact (hsym a ha b hb c hc d hd h hcd (mono.lt_iff_lt.mp hdb) he).elim
     intro a ha b hb c hc d hd he
     rcases le_total a b with hab | hba <;> rcases le_total c d with hcd | hdc
     · exact Or.inl (ordered a ha b hb c hc d hd hab hcd he)
