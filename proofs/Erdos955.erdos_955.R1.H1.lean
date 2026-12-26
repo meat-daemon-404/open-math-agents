@@ -7,8 +7,7 @@ import OMAReductions.R_Erdos955_erdos_955_R1
 theorem OMA.pd_eq (S : Set ℕ) [DecidablePred (· ∈ S)] (b : ℕ) :
     S.partialDensity Set.univ b = (((Finset.range b).filter (fun n => n ∈ S)).card : ℝ) / b := by
   have h1 : (S ∩ Set.univ) ∩ Set.Iio b = (((Finset.range b).filter (fun n => n ∈ S) : Finset ℕ) : Set ℕ) := by
-    ext x
-    simp [and_comm]
+    ext x; simp [and_comm]
   have h2 : Set.univ ∩ Set.Iio b = ((Finset.range b : Finset ℕ) : Set ℕ) := by
     ext x
     simp
@@ -26,10 +25,9 @@ theorem OMA.dens_iff (S : Set ℕ) : S.HasDensity 0 ↔
     have hm0 : (0 : ℝ) < m := by exact_mod_cast hm
     obtain ⟨N₀, hN⟩ := h (1 / m) (by positivity)
     refine ⟨max N₀ 1, fun N hN' => ?_⟩
-    have h1 := hN N (le_trans (le_max_left _ _) hN')
-    have hNpos : (0 : ℝ) < N := by
-      have : 1 ≤ N := le_trans (le_max_right _ _) hN'
-      exact_mod_cast this
+    obtain ⟨hlo, hpos⟩ := max_le_iff.mp hN'
+    have h1 := hN N hlo
+    have hNpos : (0 : ℝ) < N := by exact_mod_cast hpos
     rw [OMA.pd_eq S N, Real.dist_eq, sub_zero, abs_of_nonneg (by positivity),
       div_lt_div_iff₀ hNpos hm0, one_mul, mul_comm] at h1
     exact le_of_lt (by exact_mod_cast h1)
@@ -37,10 +35,9 @@ theorem OMA.dens_iff (S : Set ℕ) : S.HasDensity 0 ↔
     obtain ⟨m, hm⟩ := exists_nat_one_div_lt hε
     obtain ⟨N₀, hN⟩ := h (m + 1) (by omega)
     refine ⟨max N₀ 1, fun N hN' => ?_⟩
-    have h1 := hN N (le_trans (le_max_left _ _) hN')
-    have hNpos : (0 : ℝ) < N := by
-      have : 1 ≤ N := le_trans (le_max_right _ _) hN'
-      exact_mod_cast this
+    obtain ⟨hlo, hpos⟩ := max_le_iff.mp hN'
+    have h1 := hN N hlo
+    have hNpos : (0 : ℝ) < N := by exact_mod_cast hpos
     rw [OMA.pd_eq S N, Real.dist_eq, sub_zero, abs_of_nonneg (by positivity)]
     refine lt_of_le_of_lt ?_ hm
     rw [div_le_div_iff₀ hNpos (by positivity), one_mul, mul_comm]
@@ -50,13 +47,9 @@ theorem OMA.solution : OMA.R_Erdos955_erdos_955_R1.H1 := by
   intro h A hA
   classical
   rw [OMA.dens_iff]
-  intro m hm
-  obtain ⟨N₀, hN⟩ := h A ((OMA.dens_iff A).1 hA) m hm
-  refine ⟨N₀, fun N hN' => ?_⟩
   have hs : ∀ x, Erdos955.s x = ∑ d ∈ x.properDivisors, d := by
     intro x
     unfold Erdos955.s
     rw [ArithmeticFunction.sigma_one_apply, Nat.sum_divisors_eq_sum_properDivisors_add_self]
     omega
-  have := hN N hN'
-  simpa only [Set.mem_setOf_eq, hs] using this
+  simpa only [Set.mem_setOf_eq, hs] using h A ((OMA.dens_iff A).mp hA)
