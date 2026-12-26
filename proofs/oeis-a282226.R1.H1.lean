@@ -2,6 +2,10 @@ import OMAReductions.R_oeis_a282226_R1
 
 -- Step oeis-a282226.R1.H1: hypothesis H1 of reduction oeis-a282226.R1
 -- Credit: @walterreade
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/a9d43f3c4508fc0ba564b18dc12dba7e2f2249ba/proofs/oeis-a282226.R1.H1.lean
+-- Credit: @meat-daemon-404
+-- Generate the squares directly. Use division with remainder to
+-- select the block and its offset in the witness verification.
 
 namespace OMA.P_oeis_a282226_R1_H1
 
@@ -107,9 +111,7 @@ private lemma twoPtr_eq_countPairs (rem : ℕ) :
     exact twoPtrAux_eq_countPairs rem yv ys (twoPtr rem ys) hys.1
       (fun zs' hzs' => twoPtr_eq_countPairs rem ys zs' hys.2 hzs') zs hzs
 
-private def sqAll : List ℕ := [0, 1, 4, 9, 16, 25, 36, 49, 64, 81, 100, 121, 144, 169, 196, 225, 256, 289, 324, 361, 400, 441, 484, 529, 576, 625, 676, 729, 784, 841, 900, 961, 1024, 1089, 1156, 1225, 1296, 1369, 1444, 1521, 1600, 1681, 1764, 1849, 1936, 2025, 2116, 2209, 2304, 2401, 2500, 2601, 2704, 2809, 2916, 3025, 3136, 3249, 3364, 3481, 3600, 3721, 3844, 3969, 4096, 4225, 4356, 4489, 4624, 4761, 4900, 5041, 5184, 5329, 5476, 5625, 5776, 5929, 6084, 6241, 6400, 6561, 6724, 6889, 7056, 7225, 7396, 7569, 7744, 7921, 8100, 8281, 8464, 8649, 8836, 9025, 9216, 9409, 9604, 9801, 10000, 10201, 10404, 10609, 10816, 11025, 11236, 11449, 11664, 11881, 12100, 12321, 12544, 12769, 12996, 13225, 13456, 13689, 13924, 14161]
-
-private lemma sqAll_eq : sqAll = (List.range 120).map (fun k => k * k) := by decide +kernel
+private def sqAll : List ℕ := (List.range 120).map (fun k => k * k)
 
 private lemma sq_strictMono : StrictMono (fun k : ℕ => k * k) := by
   apply strictMono_nat_of_lt_succ
@@ -260,14 +262,14 @@ private lemma countZW_eq_card (rem : ℕ) (hrem : rem ≤ 14250) :
     simp only [S, Finset.mem_filter, Finset.mem_product, Finset.mem_range, Prod.fst_swap, Prod.snd_swap] at hp ⊢
     exact ⟨⟨hp.1.2, hp.1.1⟩, by omega⟩
   have hS_eq : twoPtr rem (sqAll.takeWhile (· ≤ rem)) ((sqAll.takeWhile (· ≤ rem)).reverse) = S.card := by
-    have hsq : sqAll.Pairwise (· < ·) := sqAll_eq ▸ list_map_range_pairwise sq_strictMono 120
+    have hsq : sqAll.Pairwise (· < ·) := list_map_range_pairwise sq_strictMono 120
     rw [twoPtr_eq_countPairs _ _ _ (takeWhile_le_pairwise hsq rem)
       (List.pairwise_reverse.mpr (takeWhile_le_pairwise hsq rem))]
     rw [countPairs_takeWhile_eq sqAll sqAll hsq hsq rem rem le_rfl]
     dsimp only [S]
     rw [Finset.card_filter, Finset.sum_product]
     unfold countPairs
-    rw [sqAll_eq]
+    rw [sqAll]
     simp only [List.map_map, Function.comp_def]
     rw [sum_range_map]
     apply Finset.sum_congr rfl
@@ -459,37 +461,23 @@ private lemma checkChunk7 : checkRange 71 10 = true := by decide +kernel
 private lemma checkChunk8 : checkRange 81 10 = true := by decide +kernel
 private lemma checkChunk9 : checkRange 91 10 = true := by decide +kernel
 
+private lemma checkChunk (k : ℕ) (hk : k < 10) : checkRange (1 + 10 * k) 10 = true := by
+  interval_cases k
+  · exact checkChunk0
+  · exact checkChunk1
+  · exact checkChunk2
+  · exact checkChunk3
+  · exact checkChunk4
+  · exact checkChunk5
+  · exact checkChunk6
+  · exact checkChunk7
+  · exact checkChunk8
+  · exact checkChunk9
+
 private lemma checkOne_true (n : ℕ) (hn0 : 0 < n) (hn100 : n ≤ 100) : checkOne n = true := by
-  if h0 : n ≤ 10 then
-    have := List.all_eq_true.mp checkChunk0 (n - 1) (List.mem_range.mpr (by omega))
-    rwa [show 1 + (n - 1) = n by omega] at this
-  else if h1 : n ≤ 20 then
-    have := List.all_eq_true.mp checkChunk1 (n - 11) (List.mem_range.mpr (by omega))
-    rwa [show 11 + (n - 11) = n by omega] at this
-  else if h2 : n ≤ 30 then
-    have := List.all_eq_true.mp checkChunk2 (n - 21) (List.mem_range.mpr (by omega))
-    rwa [show 21 + (n - 21) = n by omega] at this
-  else if h3 : n ≤ 40 then
-    have := List.all_eq_true.mp checkChunk3 (n - 31) (List.mem_range.mpr (by omega))
-    rwa [show 31 + (n - 31) = n by omega] at this
-  else if h4 : n ≤ 50 then
-    have := List.all_eq_true.mp checkChunk4 (n - 41) (List.mem_range.mpr (by omega))
-    rwa [show 41 + (n - 41) = n by omega] at this
-  else if h5 : n ≤ 60 then
-    have := List.all_eq_true.mp checkChunk5 (n - 51) (List.mem_range.mpr (by omega))
-    rwa [show 51 + (n - 51) = n by omega] at this
-  else if h6 : n ≤ 70 then
-    have := List.all_eq_true.mp checkChunk6 (n - 61) (List.mem_range.mpr (by omega))
-    rwa [show 61 + (n - 61) = n by omega] at this
-  else if h7 : n ≤ 80 then
-    have := List.all_eq_true.mp checkChunk7 (n - 71) (List.mem_range.mpr (by omega))
-    rwa [show 71 + (n - 71) = n by omega] at this
-  else if h8 : n ≤ 90 then
-    have := List.all_eq_true.mp checkChunk8 (n - 81) (List.mem_range.mpr (by omega))
-    rwa [show 81 + (n - 81) = n by omega] at this
-  else
-    have := List.all_eq_true.mp checkChunk9 (n - 91) (List.mem_range.mpr (by omega))
-    rwa [show 91 + (n - 91) = n by omega] at this
+  have h := List.all_eq_true.mp (checkChunk ((n - 1) / 10) (by omega))
+    ((n - 1) % 10) (List.mem_range.mpr (by omega))
+  rwa [show 1 + 10 * ((n - 1) / 10) + (n - 1) % 10 = n by omega] at h
 
 theorem h1 : OMA.R_oeis_a282226_R1.H1 := by
   intro n hn100 hn0
