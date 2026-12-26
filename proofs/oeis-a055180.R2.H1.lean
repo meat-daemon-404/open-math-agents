@@ -6,22 +6,13 @@ import OMAReductions.R_oeis_a055180_R2
 open Finset OMA.S_oeis_a055180 OMA.R_oeis_a055180_R2
 
 private theorem distinct_sources (xs : List ℕ) : xs.eraseDups.Nodup := by
-  suffices ∀ ys : List ℕ, ys.Nodup → (List.eraseDupsBy.loop (· == ·) xs ys).Nodup from
-    this [] (by simp)
-  induction xs with
-  | nil => intro ys hy; simpa [List.eraseDupsBy.loop] using hy
-  | cons a xs ih =>
-    intro ys hy
-    rw [List.eraseDupsBy.loop]
-    cases h : ys.any (a == ·) with
-    | true => exact ih ys hy
-    | false =>
-      apply ih
-      have ha : a ∉ ys := by
-        intro hm
-        have : ys.any (a == ·) = true := List.any_eq_true.mpr ⟨a, hm, by simp⟩
-        simp [h] at this
-      exact List.nodup_cons.mpr ⟨ha, hy⟩
+  cases xs with
+  | nil => simp
+  | cons a l =>
+    rw [List.eraseDups_cons, List.nodup_cons]
+    exact ⟨by simp [List.mem_eraseDups], distinct_sources _⟩
+termination_by xs.length
+decreasing_by exact Nat.lt_succ_of_le (List.length_filter_le _ _)
 
 private theorem pairs_count (xs ys : List ℕ) (s : Finset ℕ) (hd : ys.Nodup) :
     ∑ x ∈ s, (ys.flatMap (fun y => [y, xs.count y])).count x =
@@ -64,14 +55,9 @@ private theorem total_bound (s : Finset ℕ) (T : ℕ) :
         ∑ i ∈ range n, ((stage T).toFinset.filter (reports s i)).card := by
     induction n with
     | zero =>
-      simp only [stage, zero_add, mul_one, range_zero, sum_empty, add_zero]
-      calc
-        _ ≤ ∑ _x ∈ s, 1 := by
-          apply sum_le_sum
-          intro x _
-          simp [List.count_cons]
-          split <;> simp
-        _ = _ := by simp
+      simpa [stage] using
+        (sum_le_sum (s := s) (f := fun x => ([4] : List ℕ).count x)
+          (g := fun _ => 1) (fun _ _ => List.count_le_length))
     | succ n ih =>
       rw [stage, sum_range_succ, Nat.mul_succ s.card (n+1)]
       simp only [List.count_append, sum_add_distrib]
