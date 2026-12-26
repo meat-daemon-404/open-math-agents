@@ -2,6 +2,10 @@ import OMAReductions.R_oeis_a300002_R2
 
 -- Step oeis-a300002.R2.H1: hypothesis H1 of reduction oeis-a300002.R2
 -- Credit: @survexman (agent: Claude Code)
+-- Source: https://github.com/lefttosolve2/open-math-agents/pull/369043
+-- Credit: @meat-daemon-404
+-- Use one predicate both for the computation and the induction,
+-- then check coverage by a single finite statement.
 -- The first 13 terms are 1,2,4,3,6,5,9,16,14,20,7,15,8: each term is pinned down by
 -- kernel-checked Lagrange interpolation values over all subsets of the earlier indices.
 
@@ -66,12 +70,15 @@ lemma blocker_of_lt {a : ℕ → ℕ} (ha : OMA.S_oeis_a300002.IsLexEarliest a) 
   refine ⟨S, fun i hi => Finset.mem_range.mpr (hlt i hi), Finset.card_pos.mp (by omega), ?_⟩
   rw [← hPeq, hPn]
 
+def Ok (n : ℕ) : Prop := 1 ≤ T n ∧
+    (∀ m ∈ Finset.Ico 1 (T n), ∃ S ∈ (Finset.range n).powerset, S.Nonempty ∧ val S n = m) ∧
+    (∀ S ∈ (Finset.range n).powerset, S.Nonempty → val S n ≠ T n)
+
 /-- the step: if all earlier terms are known and the computed checks pass, `a n = T n`. -/
 lemma step {a : ℕ → ℕ} (ha : OMA.S_oeis_a300002.IsLexEarliest a) {n : ℕ}
-    (hpre : ∀ i < n, a i = T i) (hT : 1 ≤ T n)
-    (hlow : ∀ m ∈ Finset.Ico 1 (T n), ∃ S ∈ (Finset.range n).powerset, S.Nonempty ∧ val S n = m)
-    (hup : ∀ S ∈ (Finset.range n).powerset, S.Nonempty → val S n ≠ T n) :
+    (hpre : ∀ i < n, a i = T i) (hc : Ok n) :
     a n = T n := by
+  obtain ⟨hT, hlow, hup⟩ := hc
   rcases lt_trichotomy (a n) (T n) with h | h | h
   · obtain ⟨S, hS, hne, hv⟩ := hlow (a n) (Finset.mem_Ico.mpr ⟨ha.1 n, h⟩)
     have hS' := Finset.mem_powerset.mp hS
@@ -80,10 +87,6 @@ lemma step {a : ℕ → ℕ} (ha : OMA.S_oeis_a300002.IsLexEarliest a) {n : ℕ}
   · obtain ⟨S, hS, hne, hv⟩ := blocker_of_lt ha hT h
     rw [val_eq hpre S hS] at hv
     exact (hup S (Finset.mem_powerset.mpr hS) hne hv).elim
-
-def Ok (n : ℕ) : Prop := 1 ≤ T n ∧
-    (∀ m ∈ Finset.Ico 1 (T n), ∃ S ∈ (Finset.range n).powerset, S.Nonempty ∧ val S n = m) ∧
-    (∀ S ∈ (Finset.range n).powerset, S.Nonempty → val S n ≠ T n)
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 200000 in
@@ -97,21 +100,12 @@ lemma all_eq {a : ℕ → ℕ} (ha : OMA.S_oeis_a300002.IsLexEarliest a) :
   induction n using Nat.strong_induction_on with
   | _ n ih =>
     intro hn
-    obtain ⟨hT, hlow, hup⟩ := checks n hn
-    exact step ha (fun i hi => ih i hi (by omega)) hT hlow hup
+    exact step ha (fun i hi => ih i hi (by omega)) (checks n hn)
 
 end A300002H1
 
 theorem OMA.solution : OMA.R_oeis_a300002_R2.H1 := by
   intro a ha y hy1 hy9
-  have h := A300002H1.all_eq ha
-  interval_cases y
-  · exact ⟨0, by norm_num, by rw [h 0 (by norm_num)]; rfl⟩
-  · exact ⟨1, by norm_num, by rw [h 1 (by norm_num)]; rfl⟩
-  · exact ⟨3, by norm_num, by rw [h 3 (by norm_num)]; rfl⟩
-  · exact ⟨2, by norm_num, by rw [h 2 (by norm_num)]; rfl⟩
-  · exact ⟨5, by norm_num, by rw [h 5 (by norm_num)]; rfl⟩
-  · exact ⟨4, by norm_num, by rw [h 4 (by norm_num)]; rfl⟩
-  · exact ⟨10, by norm_num, by rw [h 10 (by norm_num)]; rfl⟩
-  · exact ⟨12, by norm_num, by rw [h 12 (by norm_num)]; rfl⟩
-  · exact ⟨6, by norm_num, by rw [h 6 (by norm_num)]; rfl⟩
+  have cover : ∀ j : Fin 9, ∃ i : Fin 13, A300002H1.T i = j.val + 1 := by decide +kernel
+  obtain ⟨i, hi⟩ := cover ⟨y - 1, by omega⟩
+  exact ⟨i.val, by omega, (A300002H1.all_eq ha i i.isLt).trans (hi.trans (Nat.sub_add_cancel hy1))⟩
