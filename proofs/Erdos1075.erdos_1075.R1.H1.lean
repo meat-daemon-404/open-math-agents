@@ -1,6 +1,8 @@
 import OMAReductions.R_Erdos1075_erdos_1075_R1
 
 -- Credit: @Oceanswave
+-- Credit: @IgorReszczynski (first proof, #77854).
+-- Source: https://github.com/lefttosolve2/open-math-agents/pull/101844
 /-! Rational density threshold and `Nat.findGreatest` size-sequence synthesis bridge
 (`Erdos1075.erdos_1075.R1.H1`). -/
 
@@ -20,16 +22,7 @@ theorem OMA.solution : OMA.R_Erdos1075_erdos_1075_R1.H1 := by
     nlinarith [pow_pos hr_pos r]
   · intro ε hε
     obtain ⟨k, hk⟩ := exists_nat_one_div_lt hε
-    let N₀ : ℕ → ℕ := fun M => if hM : M₀ ≤ M then Classical.choose (hq (k + 1) (by omega) M hM) else 0
-    have hN₀ : ∀ M : ℕ, M₀ ≤ M → ∀ n : ℕ, N₀ M ≤ n →
-        ∀ H : Finset (Finset (Fin n)),
-          (∀ e ∈ H, e.card = r) →
-          (k + 1 + 1) * n ^ r ≤ (k + 1) * r ^ r * H.card →
-          ∃ S : Finset (Fin n), S.card = M ∧
-            (q + 1) * M ^ r ≤ q * r ^ r * (H.filter (· ⊆ S)).card := by
-      intro M hM n hn
-      simp only [N₀, hM, ↓reduceDIte] at hn
-      exact Classical.choose_spec (hq (k + 1) (by omega) M hM) n hn
+    choose! N₀ hN₀ using hq (k + 1) (by omega)
     let m : ℕ → ℕ := fun n => Nat.findGreatest (fun M => M₀ ≤ M ∧ N₀ M ≤ n) n
     have hm_tend : Tendsto m atTop atTop := by
       rw [tendsto_atTop_atTop]
