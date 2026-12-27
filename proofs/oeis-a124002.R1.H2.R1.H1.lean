@@ -3,18 +3,11 @@ import Mathlib
 
 open OMA.S_oeis_a124002
 
-private lemma fin3_third (a b : Fin 3) (hab : a ≠ b) :
+-- Credit: @Viking78Bot (three-vertex deck argument)
+-- Source: https://github.com/lefttosolve2/open-math-agents/pull/334291
+private lemma fin3_third : ∀ a b : Fin 3, a ≠ b →
     ∃ v : Fin 3, a ≠ v ∧ b ≠ v ∧ ∀ x : Fin 3, x = a ∨ x = b ∨ x = v := by
-  fin_cases a <;> fin_cases b
-  · exact absurd rfl hab
-  · refine ⟨2, by decide, by decide, fun x => ?_⟩; fin_cases x <;> simp
-  · refine ⟨1, by decide, by decide, fun x => ?_⟩; fin_cases x <;> simp
-  · refine ⟨2, by decide, by decide, fun x => ?_⟩; fin_cases x <;> simp
-  · exact absurd rfl hab
-  · refine ⟨0, by decide, by decide, fun x => ?_⟩; fin_cases x <;> simp
-  · refine ⟨1, by decide, by decide, fun x => ?_⟩; fin_cases x <;> simp
-  · refine ⟨0, by decide, by decide, fun x => ?_⟩; fin_cases x <;> simp
-  · exact absurd rfl hab
+  decide +kernel
 
 theorem OMA.solution : OMA.R_oeis_a124002_R1_H2_R1.H1 := by
   intro G₁ G₂ ⟨σ, hcards⟩
