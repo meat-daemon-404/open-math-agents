@@ -1,6 +1,9 @@
 import OMAReductions.R_Erdos159_erdos_159_R1_H1_R2
 import Mathlib
 
+-- Credit: @faddat (original proof).
+-- Source: https://github.com/lefttosolve2/open-math-agents/pull/175190
+
 /-!
 # Step `Erdos159.erdos_159.R1.H1.R2.H1`
 
@@ -10,6 +13,7 @@ distinct neighbours of `v` inside `I` are pairwise disjoint subsets of `I.offDia
 of their sizes is at most `|I.offDiag|`.
 -/
 
+open Finset
 open scoped Classical
 
 namespace OMAStepErdos159R1H1R2H1
@@ -17,10 +21,10 @@ namespace OMAStepErdos159R1H1R2H1
 theorem c4 {m : ℕ} (G : SimpleGraph (Fin m)) {a b v w : Fin m} (hva : G.Adj v a)
     (hvb : G.Adj v b) (hwa : G.Adj w a) (hwb : G.Adj w b) (hab : a ≠ b) (hvw : v ≠ w) :
     (SimpleGraph.cycleGraph 4).IsContained G := by
-  have hav : a ≠ v := (G.ne_of_adj hva).symm
-  have hbv : b ≠ v := (G.ne_of_adj hvb).symm
-  have haw : a ≠ w := (G.ne_of_adj hwa).symm
-  have hbw : b ≠ w := (G.ne_of_adj hwb).symm
+  have hav := hva.ne.symm
+  have hbv := hvb.ne.symm
+  have haw := hwa.ne.symm
+  have hbw := hwb.ne.symm
   let f : Fin 4 → Fin m := ![a, v, b, w]
   have hf : Function.Injective f := by
     intro i j h
@@ -37,16 +41,11 @@ end OMAStepErdos159R1H1R2H1
 
 theorem OMA.solution : OMA.R_Erdos159_erdos_159_R1_H1_R2.H1 := by
   intro m G hG I T
-  have hsub : T.biUnion (fun v => (I.filter (G.Adj v)).offDiag) ⊆ I.offDiag := by
-    intro x hx
-    simp only [Finset.mem_biUnion, Finset.mem_offDiag, Finset.mem_filter] at hx ⊢
-    obtain ⟨v, -, ⟨ha, -⟩, ⟨hb, -⟩, hne⟩ := hx
-    exact ⟨ha, hb, hne⟩
   have hdisj : (T : Set (Fin m)).PairwiseDisjoint (fun v => (I.filter (G.Adj v)).offDiag) := by
     intro v _ w _ hvw
-    rw [Function.onFun, Finset.disjoint_left]
+    rw [Function.onFun, disjoint_left]
     intro x hxv hxw
-    simp only [Finset.mem_offDiag, Finset.mem_filter] at hxv hxw
+    simp only [mem_offDiag, mem_filter] at hxv hxw
     exact hG (OMAStepErdos159R1H1R2H1.c4 G hxv.1.2 hxv.2.1.2 hxw.1.2 hxw.2.1.2 hxv.2.2 hvw)
-  rw [← Finset.card_biUnion hdisj]
-  exact Finset.card_le_card hsub
+  rw [← card_biUnion hdisj]
+  exact card_le_card (biUnion_subset.mpr fun v _ => offDiag_mono (filter_subset _ _))

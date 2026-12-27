@@ -1,23 +1,17 @@
 import OMAReductions.R_Erdos98_erdos_98_R1
 import Mathlib
 
+-- Credit: @dogaozden (#114026) and @faddat (receipt 77793).
+-- Source: https://lefttosolve.com/r/77793
 -- Step Erdos98.erdos_98.R1.H1: integer bounds K * n ≤ h(n) for every K give h(n) / n → ∞.
 
 open Filter
 
 theorem OMA.solution : OMA.R_Erdos98_erdos_98_R1.H1 := by
   intro hK
-  rw [Filter.tendsto_atTop]
-  intro b
+  refine tendsto_atTop.2 fun b => ?_
   obtain ⟨N, hN⟩ := hK ⌈b⌉₊
-  rw [Filter.eventually_atTop]
-  refine ⟨max N 1, fun n hn => ?_⟩
-  have h1 : ⌈b⌉₊ * n ≤ Erdos98.h n := hN n (le_of_max_le_left hn)
-  have hpos : (0 : ℝ) < n := by
-    have : 1 ≤ n := le_of_max_le_right hn
-    exact_mod_cast this
-  have h2 : ((⌈b⌉₊ : ℕ) : ℝ) * n ≤ (Erdos98.h n : ℝ) := by exact_mod_cast h1
-  rw [le_div_iff₀ hpos]
-  calc b * n ≤ ((⌈b⌉₊ : ℕ) : ℝ) * n :=
-        mul_le_mul_of_nonneg_right (Nat.le_ceil b) hpos.le
-    _ ≤ _ := h2
+  filter_upwards [eventually_ge_atTop N, eventually_gt_atTop (0 : ℕ)] with n hn hn0
+  have hp : (0 : ℝ) < n := by exact_mod_cast hn0
+  refine (Nat.le_ceil b).trans ((le_div_iff₀ hp).2 ?_)
+  exact_mod_cast hN n hn
